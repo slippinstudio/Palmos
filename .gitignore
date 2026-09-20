@@ -6,6 +6,7 @@ docs/*
 !docs/README.*.md
 !docs/architecture.md
 !docs/development.md
+!docs/development-cleanup.md
 !docs/images/
 docs/images/*
 !docs/images/readme/

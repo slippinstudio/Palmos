@@ -76,14 +76,15 @@ node .github/scripts/sync-version.mjs --check
 
 - README 记录用户可见能力与安装方式；架构和开发流程分别维护在对应文档。源码能清晰表达的成员列表不复制进文档。
 - 新增和维护的项目内部文档使用中文；代码注释使用英文，只解释原因、约束和非显而易见的决策。
-- 只有用户明确要求时才清理可安全重建的产物。仓库外临时目录必须能可靠归属于 Palmos；不得删除源码、Git 数据、配置、用户数据或用途不明的文件。
+- 只有用户明确要求时才执行开发产物清理。执行前必须读取并遵循 [开发产物清理规则](docs/development-cleanup.md)；不得删除源码、Git 数据、项目配置、用户数据、Agent 对话或用途不明的文件。
 - 未经明确要求，不提交、推送、重写历史、创建 Release，或修改与任务无关的 Git 状态。
 - 根 `AGENTS.md` 保持为高价值入口；详细知识放 `docs/`，重复流程放 Skill 或脚本，强约束优先由类型、测试和 CI 固化。
 
 ## 文档导航与权威顺序
 
 - [docs/architecture.md](docs/architecture.md)：系统组件、数据流、安全边界和稳定不变量。
-- [docs/development.md](docs/development.md)：环境、构建、测试、签名、CI、发布和清理。
+- [docs/development.md](docs/development.md)：环境、构建、测试、签名、CI 和发布。
+- [docs/development-cleanup.md](docs/development-cleanup.md)：开发产物清理的请求语义、安全边界和执行流程。
 - [Scripts/verify/manual-smoke-checklist.md](Scripts/verify/manual-smoke-checklist.md)：真机与 release smoke checklist。
 - [Shared/XPCContracts/PalmosXPCContracts.swift](Shared/XPCContracts/PalmosXPCContracts.swift)：XPC 版本与协议入口。
 - [Config/Release/manifest.json](Config/Release/manifest.json)：发布候选版本与显式发布开关。

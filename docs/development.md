@@ -181,20 +181,9 @@ Palmos 源码使用 Apache License 2.0。修改根 `LICENSE` 时同步 README、
 
 ## 开发产物清理
 
-只有用户明确要求清理时，才删除能够安全重新生成的内容。仓库内通常包括：
+清理请求语义、仓库内外范围、项目归属判断、安全边界和空间报告要求见 [开发产物清理规则](development-cleanup.md)。只有用户明确要求时才执行清理。
 
-```text
-.build/
-Packages/**/.build/
-DerivedData/
-build/
-Config/xcconfigs/Local.xcconfig
-Config/xcconfigs/Local.xcconfig.tmp.*
-```
-
-删除前确认目标归属于当前仓库并统计空间；清理后报告主要目录与释放量。`/tmp`、`/private/tmp`、`/private/var/folders` 或仓库外 DerivedData 可能包含系统及其他项目数据，必须获得明确授权，并通过路径、项目名或构建元数据可靠归因于 Palmos。
-
-不得删除源码、`.git/`、Xcode project/workspace、plist、xcconfig 基线、签名材料、用户设置、已安装 Helper、真实设备数据或用途不明的文件。
+构建事实：`Scripts/build-local-smart-app.sh` 将本地 SMART 构建、签名 companion 和临时输出集中到 `DerivedData/LocalSMART/`，并生成被 Git 忽略的 `Config/xcconfigs/Local.xcconfig`。这些文件是可再生的本机开发输入和输出，属于清理规则明确列出的仓库内目标；受版本控制的 xcconfig 基线不属于清理范围。
 
 ## 完成检查
 
