@@ -88,7 +88,7 @@ jobs:
       - name: Checkout Homebrew tap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: SlippinDylan/homebrew-tap
+          repository: slippinstudio/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: homebrew-tap
 
@@ -123,11 +123,11 @@ jobs:
             fi
             arguments=(
               --ed-key-file -
-              --download-url-prefix "https://github.com/SlippinDylan/Palmos/releases/download/$TAG/"
+              --download-url-prefix "https://github.com/slippinstudio/Palmos/releases/download/$TAG/"
               --embed-release-notes
               --maximum-deltas 0
               --maximum-versions 3
-              --link 'https://github.com/SlippinDylan/Palmos'
+              --link 'https://github.com/slippinstudio/Palmos'
               -o "$appcast_path"
             )
             if [[ "$CHANNEL" != 'stable' ]]; then
@@ -167,12 +167,12 @@ jobs:
             grep -Fq "<sparkle:channel>$CHANNEL</sparkle:channel>" "$appcast"
           fi
           ruby -c "$cask"
-          brew tap slippindylan/tap
-          tap_repository="$(brew --repository slippindylan/tap)"
+          brew tap slippinstudio/tap
+          tap_repository="$(brew --repository slippinstudio/tap)"
           cp "$cask" "$tap_repository/Casks/$(basename "$cask")"
-          cask_name="slippindylan/tap/$(basename "$cask" .rb)"
+          cask_name="slippinstudio/tap/$(basename "$cask" .rb)"
           brew style --cask "$cask_name"
-          brew readall --os all --arch all slippindylan/tap
+          brew readall --os all --arch all slippinstudio/tap
           printf '%s' "$SPARKLE_ED_PRIVATE_KEY" \
             | "$RUNNER_TEMP/Sparkle-$SPARKLE_VERSION/bin/sign_update" --verify --ed-key-file - "$appcast"
 

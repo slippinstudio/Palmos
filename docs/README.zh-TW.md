@@ -35,14 +35,14 @@ SMART 與裝置探索不同：硬碟本身和硬碟盒或轉接器都必須能�
 ### Homebrew
 
 ```bash
-brew tap slippindylan/tap
-brew trust --tap slippindylan/tap
+brew tap slippinstudio/tap
+brew trust --tap slippinstudio/tap
 brew install --cask palmos@beta
 ```
 
 ### DMG 與首次啟動
 
-1. 從 [GitHub Releases](https://github.com/SlippinDylan/Palmos/releases) 下載 arm64 DMG，開啟後將 `Palmos.app` 拖到 `Applications`。
+1. 從 [GitHub Releases](https://github.com/slippinstudio/Palmos/releases) 下載 arm64 DMG，開啟後將 `Palmos.app` 拖到 `Applications`。
 2. 目前 Release 使用 Apple Development 憑證簽署，但未經公證。macOS 可能因下載隔離屬性阻止首次啟動；遇到這種情況，可只對已安裝的 App 移除此屬性：
 
    ```bash

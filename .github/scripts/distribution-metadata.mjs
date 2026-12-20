@@ -25,10 +25,10 @@ export function renderCask(versionValue, sha256) {
   version "${version.value}"
   sha256 "${sha256}"
 
-  url "https://github.com/SlippinDylan/Palmos/releases/download/v#{version}/Palmos-v#{version}.dmg"
+  url "https://github.com/slippinstudio/Palmos/releases/download/v#{version}/Palmos-v#{version}.dmg"
   name "Palmos"
   desc "Menu-bar monitor for external physical storage devices"
-  homepage "https://github.com/SlippinDylan/Palmos"
+  homepage "https://github.com/slippinstudio/Palmos"
 
   auto_updates true
   depends_on arch: :arm64

@@ -35,14 +35,14 @@ SMART is different from device discovery: a drive and its enclosure or adapter m
 ### Homebrew
 
 ```bash
-brew tap slippindylan/tap
-brew trust --tap slippindylan/tap
+brew tap slippinstudio/tap
+brew trust --tap slippinstudio/tap
 brew install --cask palmos@beta
 ```
 
 ### DMG and first launch
 
-1. Download the arm64 DMG from [GitHub Releases](https://github.com/SlippinDylan/Palmos/releases), open it, and drag `Palmos.app` to `Applications`.
+1. Download the arm64 DMG from [GitHub Releases](https://github.com/slippinstudio/Palmos/releases), open it, and drag `Palmos.app` to `Applications`.
 2. Current releases are signed with an Apple Development certificate but are not notarized. macOS may retain its download quarantine and refuse the first launch for that reason. If that happens, remove the quarantine attribute from the app you installed:
 
    ```bash
