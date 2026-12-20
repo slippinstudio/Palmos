@@ -110,7 +110,7 @@ final class Task7HelperPackagingTests: XCTestCase {
         ).path))
         XCTAssertEqual(
             Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
-            "https://slippindylan.github.io/homebrew-tap/palmos/appcast.xml"
+            "https://slippinstudio.github.io/homebrew-tap/palmos/appcast.xml"
         )
         XCTAssertEqual(
             Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,

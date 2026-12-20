@@ -35,14 +35,14 @@ SMART не равен обнаружению устройства: нужные 
 ### Homebrew
 
 ```bash
-brew tap slippindylan/tap
-brew trust --tap slippindylan/tap
+brew tap slippinstudio/tap
+brew trust --tap slippinstudio/tap
 brew install --cask palmos@beta
 ```
 
 ### DMG и первый запуск
 
-1. Скачайте DMG для arm64 на [GitHub Releases](https://github.com/SlippinDylan/Palmos/releases), откройте его и перетащите `Palmos.app` в `Applications`.
+1. Скачайте DMG для arm64 на [GitHub Releases](https://github.com/slippinstudio/Palmos/releases), откройте его и перетащите `Palmos.app` в `Applications`.
 2. Текущие выпуски подписаны сертификатом Apple Development, но не нотариально заверены. macOS может отказать при первом запуске из-за атрибута карантина, установленного при скачивании. В таком случае удалите этот атрибут только у установленного App:
 
    ```bash

@@ -35,14 +35,14 @@ SMART はデバイス検出とは別です。ドライブ本体とケースま�
 ### Homebrew
 
 ```bash
-brew tap slippindylan/tap
-brew trust --tap slippindylan/tap
+brew tap slippinstudio/tap
+brew trust --tap slippinstudio/tap
 brew install --cask palmos@beta
 ```
 
 ### DMG と初回起動
 
-1. [GitHub Releases](https://github.com/SlippinDylan/Palmos/releases) から arm64 DMG をダウンロードし、開いて `Palmos.app` を `Applications` にドラッグします。
+1. [GitHub Releases](https://github.com/slippinstudio/Palmos/releases) から arm64 DMG をダウンロードし、開いて `Palmos.app` を `Applications` にドラッグします。
 2. 現在のリリースは Apple Development 証明書で署名されていますが、公証されていません。macOS がダウンロード時の隔離属性のため初回起動を拒否する場合は、インストールした App だけからその属性を外します。
 
    ```bash
