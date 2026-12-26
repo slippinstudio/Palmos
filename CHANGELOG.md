@@ -2,6 +2,12 @@
 
 All notable changes to Palmos releases are recorded here.
 
+## [0.5.1] - 2026-12-27
+
+### Changed
+
+- Migrated release, update feed, and distribution metadata to the `slippinstudio` organization and re-enabled release packaging.
+
 ## [0.5.0] - 2026-09-19
 
 ### Added
