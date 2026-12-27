@@ -2,6 +2,14 @@
 
 All notable changes to Palmos releases are recorded here.
 
+## [0.5.2] - 2026-12-27
+
+### Changed
+
+- Added the `Palmos Settings` window title, split Permissions (SMART Helper) into a dedicated toolbar tab, right-aligned the App Language picker, unified `18pt` toolbar icons, `.mini` switches, native rounded-rectangle buttons, and adaptive height with cross-screen bounds clamping (minimum `450pt`).
+- Added an update check frequency dropdown (On Launch, Daily, Weekly, Monthly, Never; default Weekly) and a separate Automatically Install Updates switch (default off) under General settings with bidirectional Sparkle sync.
+- Unified the About page layout (`112×112` icon, `30pt` title, version badge, native check-for-updates button, and bottom-anchored dynamic `2024-<year>` copyright).
+
 ## [0.5.1] - 2026-12-27
 
 ### Changed
