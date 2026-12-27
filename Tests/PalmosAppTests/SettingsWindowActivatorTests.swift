@@ -143,7 +143,7 @@ final class SettingsWindowActivatorTests: XCTestCase {
             defaults.removePersistentDomain(forName: suiteName)
         }
         return SettingsWindowController(
-            settings: AppSettings(userDefaults: defaults),
+            settings: AppSettings(defaults: defaults),
             launchAtLoginController: LaunchAtLoginController(),
             smartHelperManager: SMARTHelperManager(
                 inspector: TestSMARTHelperInspector(),
