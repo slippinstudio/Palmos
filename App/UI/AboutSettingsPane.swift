@@ -4,17 +4,24 @@ import SwiftUI
 
 struct AboutSettingsPane: View {
     private let metadata: AboutAppMetadata
-    private let canCheckForUpdates: () -> Bool
+    private let canCheckForUpdates: Bool
     private let onCheckForUpdates: () -> Void
 
     init(
         metadata: AboutAppMetadata = .current,
-        canCheckForUpdates: @escaping () -> Bool = { false },
+        canCheckForUpdates: Bool = false,
         onCheckForUpdates: @escaping () -> Void = {}
     ) {
         self.metadata = metadata
         self.canCheckForUpdates = canCheckForUpdates
         self.onCheckForUpdates = onCheckForUpdates
+    }
+
+    private var copyrightText: String {
+        let currentYear = max(2024, Calendar(identifier: .gregorian).component(.year, from: Date()))
+        return currentYear > 2024
+            ? "Copyright © 2024-\(currentYear) SlippinDylan Studio"
+            : "Copyright © 2024 SlippinDylan Studio"
     }
 
     var body: some View {
@@ -30,40 +37,26 @@ struct AboutSettingsPane: View {
                 Text("Palmos")
                     .font(.system(size: 30, weight: .bold))
 
-                Text(
-                    String.localizedStringWithFormat(
-                        String(localized: "Version %@"),
-                        metadata.versionDescription
+                Text(metadata.versionDescription)
+                    .font(.system(size: 13))
+                    .padding(.horizontal, 12)
+                    .frame(height: 22)
+                    .background(
+                        Color(nsColor: .quaternarySystemFill),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                     )
-                )
-                .font(.system(size: 13))
-                .padding(.horizontal, 9)
-                .frame(height: 22)
-                .background(
-                    Color(nsColor: .quaternarySystemFill),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
-
-                Text("Monitor external storage health and performance at a glance.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 6)
-
-                Divider()
-                    .frame(width: 200)
+                    .padding(.bottom, 6)
 
                 Button("Check for Updates…", action: onCheckForUpdates)
-                    .disabled(canCheckForUpdates() == false)
-                    .padding(.top, 6)
-
-                Text("Copyright © 2025-2026 SlippinDylan Studio")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .padding(.top, 10)
+                    .disabled(canCheckForUpdates == false)
             }
 
             Spacer(minLength: 20)
+
+            Text(copyrightText)
+                .font(.system(size: 12))
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

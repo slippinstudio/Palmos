@@ -6,12 +6,14 @@ import PalmosCore
 enum SettingsCategory: Int, CaseIterable {
     case general
     case display
+    case permissions
     case about
 
     var title: String {
         switch self {
         case .general: String(localized: "General")
         case .display: String(localized: "Display")
+        case .permissions: String(localized: "Permissions")
         case .about: String(localized: "About")
         }
     }
@@ -20,6 +22,7 @@ enum SettingsCategory: Int, CaseIterable {
         switch self {
         case .general: "gearshape"
         case .display: "rectangle.3.group"
+        case .permissions: "hand.raised"
         case .about: "info.circle"
         }
     }
@@ -46,8 +49,9 @@ struct SettingsView: View {
     let onInstallOrUpdateHelper: () -> Void
     let onRefreshHelperStatus: () -> Void
     let onRequestRelaunch: () -> Void
-    let canCheckForUpdates: () -> Bool
+    @ObservedObject var updateController: ApplicationUpdateController
     let onCheckForUpdates: () -> Void
+    var onPreferredHeightChange: ((CGFloat) -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -56,37 +60,59 @@ struct SettingsView: View {
             Group {
                 switch category {
                 case .general:
-                GeneralSettingsPane(
-                    settings: settings,
-                    launchAtLoginController: launchAtLoginController,
-                    smartHelperManager: smartHelperManager,
-                    onInstallOrUpdateHelper: onInstallOrUpdateHelper,
-                    onRefreshHelperStatus: onRefreshHelperStatus,
-                    onRequestRelaunch: onRequestRelaunch
-                )
+                    scrollContainer {
+                        GeneralSettingsPane(
+                            settings: settings,
+                            launchAtLoginController: launchAtLoginController,
+                            updateController: updateController,
+                            onRequestRelaunch: onRequestRelaunch
+                        )
+                    }
                 case .display:
-                    DisplaySettingsPane(settings: settings)
+                    scrollContainer {
+                        DisplaySettingsPane(settings: settings)
+                    }
+                case .permissions:
+                    scrollContainer {
+                        PermissionsSettingsPane(
+                            smartHelperManager: smartHelperManager,
+                            onInstallOrUpdateHelper: onInstallOrUpdateHelper,
+                            onRefreshHelperStatus: onRefreshHelperStatus
+                        )
+                    }
                 case .about:
                     AboutSettingsPane(
-                        canCheckForUpdates: canCheckForUpdates,
+                        canCheckForUpdates: updateController.canCheckForUpdates,
                         onCheckForUpdates: onCheckForUpdates
                     )
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 18)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .frame(width: 400)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: SettingsWindowController.contentWidth)
+    }
+
+    private func scrollContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView(.vertical) {
+            content()
+                .padding(.horizontal, 20)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.size.height
+                } action: { height in
+                    onPreferredHeightChange?(height + 1)
+                }
+        }
     }
 }
 
 private struct GeneralSettingsPane: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var launchAtLoginController: LaunchAtLoginController
-    @ObservedObject var smartHelperManager: SMARTHelperManager
-    let onInstallOrUpdateHelper: () -> Void
-    let onRefreshHelperStatus: () -> Void
+    @ObservedObject var updateController: ApplicationUpdateController
     let onRequestRelaunch: () -> Void
     @State private var showsLanguageRestartPrompt = false
 
@@ -121,7 +147,7 @@ private struct GeneralSettingsPane: View {
                     )
                     .labelsHidden()
                     .toggleStyle(.switch)
-                    .controlSize(.small)
+                    .controlSize(.mini)
                     .disabled(launchAtLoginController.isUpdating)
                 }
 
@@ -150,15 +176,60 @@ private struct GeneralSettingsPane: View {
                         }
                     }
                     .labelsHidden()
-                    .frame(width: 130)
+                    .fixedSize()
                 }
             }
 
-            SMARTHelperSettingsSection(
-                manager: smartHelperManager,
-                onInstallOrUpdate: onInstallOrUpdateHelper,
-                onRefreshStatus: onRefreshHelperStatus
-            )
+            SettingsGroupTitle("Updates")
+
+            SettingsCard {
+                SettingsControlRow(
+                    title: "Check for Updates",
+                    subtitle: "Choose how often Palmos checks for updates automatically",
+                    systemImage: "arrow.triangle.2.circlepath"
+                ) {
+                    Picker(
+                        "Check for Updates",
+                        selection: Binding(
+                            get: { updateController.updateCheckSchedule },
+                            set: { updateController.setUpdateCheckSchedule($0) }
+                        )
+                    ) {
+                        Text(UpdateCheckSchedule.onLaunch.title).tag(UpdateCheckSchedule.onLaunch)
+                        Divider()
+                        Text(UpdateCheckSchedule.daily.title).tag(UpdateCheckSchedule.daily)
+                        Text(UpdateCheckSchedule.weekly.title).tag(UpdateCheckSchedule.weekly)
+                        Text(UpdateCheckSchedule.monthly.title).tag(UpdateCheckSchedule.monthly)
+                        Divider()
+                        Text(UpdateCheckSchedule.never.title).tag(UpdateCheckSchedule.never)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+
+                Divider()
+
+                SettingsControlRow(
+                    title: "Automatically install updates",
+                    subtitle: "Install downloaded updates automatically in the background",
+                    systemImage: "sparkles"
+                ) {
+                    Toggle(
+                        "Automatically install updates",
+                        isOn: Binding(
+                            get: {
+                                updateController.updateCheckSchedule != .never
+                                    && updateController.automaticallyInstallsUpdates
+                            },
+                            set: { updateController.setAutomaticallyInstallsUpdates($0) }
+                        )
+                    )
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .disabled(updateController.updateCheckSchedule == .never)
+                }
+            }
         }
         .alert(
             "Restart Palmos to Change Language?",
@@ -205,6 +276,22 @@ private extension ApplicationLanguage {
     }
 }
 
+private struct PermissionsSettingsPane: View {
+    @ObservedObject var smartHelperManager: SMARTHelperManager
+    let onInstallOrUpdateHelper: () -> Void
+    let onRefreshHelperStatus: () -> Void
+
+    var body: some View {
+        SettingsPane {
+            SMARTHelperSettingsSection(
+                manager: smartHelperManager,
+                onInstallOrUpdate: onInstallOrUpdateHelper,
+                onRefreshStatus: onRefreshHelperStatus
+            )
+        }
+    }
+}
+
 private struct DisplaySettingsPane: View {
     @ObservedObject var settings: AppSettings
 
@@ -238,7 +325,7 @@ private struct DisplaySettingsPane: View {
                         )
                         .labelsHidden()
                         .toggleStyle(.switch)
-                        .controlSize(.small)
+                        .controlSize(.mini)
                     }
                 }
             }

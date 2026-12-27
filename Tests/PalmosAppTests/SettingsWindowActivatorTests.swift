@@ -39,14 +39,15 @@ final class SettingsWindowActivatorTests: XCTestCase {
         let window = controller.window
 
         XCTAssertEqual(
-            window?.contentView?.bounds.size,
-            NSSize(
-                width: SettingsWindowController.contentWidth,
-                height: SettingsWindowController.minimumContentHeight
-            )
+            window?.contentView?.bounds.width,
+            SettingsWindowController.contentWidth
+        )
+        XCTAssertGreaterThanOrEqual(
+            window?.contentView?.bounds.height ?? 0,
+            SettingsWindowController.minimumContentHeight
         )
         XCTAssertEqual(window?.styleMask, [.titled, .closable])
-        XCTAssertEqual(window?.title, "")
+        XCTAssertEqual(window?.title, String(localized: "Palmos Settings"))
         XCTAssertEqual(window?.titleVisibility, .visible)
         XCTAssertTrue(window?.titlebarAppearsTransparent == true)
         XCTAssertEqual(window?.toolbarStyle, .preference)
@@ -77,6 +78,15 @@ final class SettingsWindowActivatorTests: XCTestCase {
             SettingsWindowController.minimumContentHeight
         )
         XCTAssertEqual(SettingsWindowController.resolvedContentHeight(for: 612), 612)
+        XCTAssertEqual(SettingsWindowController.resolvedContentHeight(for: 900), 720)
+        XCTAssertEqual(
+            SettingsWindowController.resolvedContentHeight(for: 600, maxContentHeight: 500),
+            500
+        )
+        XCTAssertEqual(
+            SettingsWindowController.resolvedContentHeight(for: 500, maxContentHeight: 380),
+            380
+        )
     }
 
     func testRelaunchWaitsForTerminationAndStartsOneActivatedInstance() {
@@ -127,8 +137,13 @@ final class SettingsWindowActivatorTests: XCTestCase {
     }
 
     private func makeWindowController() -> SettingsWindowController {
-        SettingsWindowController(
-            settings: AppSettings(),
+        let suiteName = "Palmos.SettingsTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        addTeardownBlock {
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+        return SettingsWindowController(
+            settings: AppSettings(userDefaults: defaults),
             launchAtLoginController: LaunchAtLoginController(),
             smartHelperManager: SMARTHelperManager(
                 inspector: TestSMARTHelperInspector(),
@@ -137,7 +152,7 @@ final class SettingsWindowActivatorTests: XCTestCase {
             onInstallOrUpdateHelper: {},
             onRefreshHelperStatus: {},
             onRequestRelaunch: {},
-            canCheckForUpdates: { false },
+            updateController: ApplicationUpdateController(updaterEnabled: false, userDefaults: defaults),
             onCheckForUpdates: {}
         )
     }

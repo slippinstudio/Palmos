@@ -174,11 +174,13 @@ struct SettingsGlassButton: View {
         if prominent {
             Button(title, action: action)
                 .controlSize(.regular)
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle)
         } else {
             Button(title, action: action)
                 .controlSize(.regular)
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.roundedRectangle)
         }
     }
 }

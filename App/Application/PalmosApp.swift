@@ -26,9 +26,7 @@ struct PalmosApp: App {
             onRequestRelaunch: {
                 applicationRelauncher.requestRelaunch(terminate: controller.quit)
             },
-            canCheckForUpdates: { [weak applicationUpdater] in
-                applicationUpdater?.canCheckForUpdates == true
-            },
+            updateController: applicationUpdater,
             onCheckForUpdates: { [weak applicationUpdater] in
                 applicationUpdater?.checkForUpdates()
             }

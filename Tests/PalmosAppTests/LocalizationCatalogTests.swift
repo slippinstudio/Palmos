@@ -3,9 +3,9 @@ import XCTest
 
 final class LocalizationCatalogTests: XCTestCase {
     private let requiredKeys = [
-        "About", "Bus", "Copyright © 2025-2026 SlippinDylan Studio", "Palmos",
-        "IEEE OUI", "Monitor external storage health and performance at a glance.",
-        "Name", "Partition Type", "Version %@",
+        "About", "Bus", "Palmos",
+        "IEEE OUI",
+        "Name", "Partition Type",
         "PCI Device ID", "PCI Vendor ID", "Receptacle", "Settings Bridge",
         "Size", "SMART", "UID", "Yes", "No", "SMART Passed", "SMART Failed",
         "No warnings", "SMART data partially available", "Threshold %@%%",
@@ -14,7 +14,11 @@ final class LocalizationCatalogTests: XCTestCase {
         "Temperature update failed. Showing the last reading.",
         "Repair", "Check for Updates…", "Language", "App Language", "Follow System",
         "English", "简体中文", "繁體中文", "Restart Palmos to Change Language?",
-        "Palmos will quit and reopen using the selected language.", "Restart Now", "Later"
+        "Palmos will quit and reopen using the selected language.", "Restart Now", "Later",
+        "Palmos Settings", "Permissions", "Updates", "Check for Updates",
+        "Choose how often Palmos checks for updates automatically",
+        "At startup", "Once per day", "Once per week", "Once per month", "Never",
+        "Automatically install updates", "Install downloaded updates automatically in the background"
     ]
 
     func testRequiredPresentationKeysHaveAllTranslatedLocales() throws {
@@ -67,8 +71,6 @@ final class LocalizationCatalogTests: XCTestCase {
 
         XCTAssertEqual(try value(for: "About", locale: "zh-Hans", strings: strings), "关于")
         XCTAssertEqual(try value(for: "About", locale: "zh-Hant", strings: strings), "關於")
-        XCTAssertEqual(try value(for: "Version %@", locale: "zh-Hans", strings: strings), "版本 %@")
-        XCTAssertEqual(try value(for: "Version %@", locale: "zh-Hant", strings: strings), "版本 %@")
     }
 
     private func loadCatalog() throws -> [String: Any] {

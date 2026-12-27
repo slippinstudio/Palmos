@@ -96,7 +96,7 @@ final class SettingsWindowActivator: ObservableObject {
         onInstallOrUpdateHelper: @escaping () -> Void,
         onRefreshHelperStatus: @escaping () -> Void,
         onRequestRelaunch: @escaping () -> Void,
-        canCheckForUpdates: @escaping () -> Bool,
+        updateController: ApplicationUpdateController = ApplicationUpdateController(updaterEnabled: false),
         onCheckForUpdates: @escaping () -> Void,
         application: any SettingsApplicationProviding = LiveSettingsApplication()
     ) {
@@ -109,7 +109,7 @@ final class SettingsWindowActivator: ObservableObject {
                 onInstallOrUpdateHelper: onInstallOrUpdateHelper,
                 onRefreshHelperStatus: onRefreshHelperStatus,
                 onRequestRelaunch: onRequestRelaunch,
-                canCheckForUpdates: canCheckForUpdates,
+                updateController: updateController,
                 onCheckForUpdates: onCheckForUpdates
             )
         }
@@ -145,6 +145,7 @@ final class SettingsWindowActivator: ObservableObject {
 final class SettingsWindowController: NSWindowController, SettingsWindowPresenting {
     static let contentWidth: CGFloat = 400
     static let minimumContentHeight: CGFloat = 450
+    static let maximumContentHeight: CGFloat = 720
 
     private let settings: AppSettings
     private let launchAtLoginController: LaunchAtLoginController
@@ -152,11 +153,12 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
     private let onInstallOrUpdateHelper: () -> Void
     private let onRefreshHelperStatus: () -> Void
     private let onRequestRelaunch: () -> Void
-    private let canCheckForUpdates: () -> Bool
+    private let updateController: ApplicationUpdateController
     private let onCheckForUpdates: () -> Void
     private let settingsToolbar = NSToolbar(identifier: "palmos-settings")
     private let hostingController = NSHostingController(rootView: AnyView(EmptyView()))
     private var resizeGeneration = 0
+    private var lastFittingHeight: CGFloat = minimumContentHeight
     private(set) var selectedCategory = SettingsCategory.general
     private(set) var categoryItems: [SettingsCategory: NSToolbarItem] = [:]
     var onClose: (() -> Void)?
@@ -168,7 +170,7 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
         onInstallOrUpdateHelper: @escaping () -> Void,
         onRefreshHelperStatus: @escaping () -> Void,
         onRequestRelaunch: @escaping () -> Void,
-        canCheckForUpdates: @escaping () -> Bool,
+        updateController: ApplicationUpdateController = ApplicationUpdateController(updaterEnabled: false),
         onCheckForUpdates: @escaping () -> Void
     ) {
         self.settings = settings
@@ -177,7 +179,7 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
         self.onInstallOrUpdateHelper = onInstallOrUpdateHelper
         self.onRefreshHelperStatus = onRefreshHelperStatus
         self.onRequestRelaunch = onRequestRelaunch
-        self.canCheckForUpdates = canCheckForUpdates
+        self.updateController = updateController
         self.onCheckForUpdates = onCheckForUpdates
 
         let window = NSWindow(
@@ -191,12 +193,13 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
             backing: .buffered,
             defer: false
         )
+        hostingController.sizingOptions = []
         window.contentViewController = hostingController
         window.contentMinSize = NSSize(
             width: Self.contentWidth,
             height: Self.minimumContentHeight
         )
-        window.title = ""
+        window.title = String(localized: "Palmos Settings")
         window.titleVisibility = .visible
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
@@ -211,7 +214,17 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
             width: Self.contentWidth,
             height: Self.minimumContentHeight
         ))
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleWindowScreenChange(_:)),
+            name: NSWindow.didChangeScreenNotification,
+            object: window
+        )
         showCategory(.general)
+    }
+
+    @objc private func handleWindowScreenChange(_ notification: Notification) {
+        resizeWindow(toFit: lastFittingHeight)
     }
 
     @available(*, unavailable)
@@ -238,8 +251,9 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
         window.makeKeyAndOrderFront(nil)
     }
 
-    static func resolvedContentHeight(for fittingHeight: CGFloat) -> CGFloat {
-        max(minimumContentHeight, fittingHeight)
+    static func resolvedContentHeight(for fittingHeight: CGFloat, maxContentHeight: CGFloat = maximumContentHeight) -> CGFloat {
+        let effectiveMin = min(minimumContentHeight, maxContentHeight)
+        return min(max(effectiveMin, fittingHeight), maxContentHeight)
     }
 
     private func configureToolbar(for window: NSWindow) {
@@ -265,21 +279,17 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
                 onInstallOrUpdateHelper: onInstallOrUpdateHelper,
                 onRefreshHelperStatus: onRefreshHelperStatus,
                 onRequestRelaunch: onRequestRelaunch,
-                canCheckForUpdates: canCheckForUpdates,
-                onCheckForUpdates: onCheckForUpdates
+                updateController: updateController,
+                onCheckForUpdates: onCheckForUpdates,
+                onPreferredHeightChange: { [weak self] height in
+                    self?.scheduleResize(toFit: height)
+                }
             )
-            .onGeometryChange(for: CGFloat.self) { geometry in
-                geometry.size.height
-            } action: { [weak self] height in
-                self?.scheduleResize(toFit: height)
-            }
         )
         hostingController.view.layoutSubtreeIfNeeded()
-        let fittingSize = hostingController.sizeThatFits(in: NSSize(
-            width: Self.contentWidth,
-            height: .greatestFiniteMagnitude
-        ))
-        resizeWindow(toFit: fittingSize.height)
+        if category == .about {
+            resizeWindow(toFit: Self.minimumContentHeight)
+        }
     }
 
     private func scheduleResize(toFit fittingHeight: CGFloat) {
@@ -294,9 +304,24 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
 
     private func resizeWindow(toFit fittingHeight: CGFloat) {
         guard let window, fittingHeight.isFinite, fittingHeight > 0 else { return }
-        let contentHeight = Self.resolvedContentHeight(for: fittingHeight)
-        guard let currentHeight = window.contentView?.bounds.height,
-              abs(currentHeight - contentHeight) > 0.5 else { return }
+        lastFittingHeight = fittingHeight
+        let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+        let chromeHeight = window.frameRect(
+            forContentRect: NSRect(x: 0, y: 0, width: Self.contentWidth, height: 100)
+        ).height - 100
+        let maxAllowedContentHeight: CGFloat
+        if let visibleFrame {
+            maxAllowedContentHeight = max(0, min(Self.maximumContentHeight, visibleFrame.height - chromeHeight - 24))
+        } else {
+            maxAllowedContentHeight = Self.maximumContentHeight
+        }
+        let effectiveMinHeight = min(Self.minimumContentHeight, maxAllowedContentHeight)
+        let contentHeight = Self.resolvedContentHeight(for: fittingHeight, maxContentHeight: maxAllowedContentHeight)
+        let targetMinSize = NSSize(width: Self.contentWidth, height: effectiveMinHeight)
+        if abs(window.contentMinSize.height - targetMinSize.height) > 0.5
+            || abs(window.contentMinSize.width - targetMinSize.width) > 0.5 {
+            window.contentMinSize = targetMinSize
+        }
 
         let oldFrame = window.frame
         let contentRect = NSRect(
@@ -308,6 +333,23 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
         var newFrame = window.frameRect(forContentRect: contentRect)
         newFrame.origin.x = oldFrame.origin.x
         newFrame.origin.y = oldFrame.maxY - newFrame.height
+        if let visibleFrame {
+            if newFrame.minY < visibleFrame.minY {
+                newFrame.origin.y = visibleFrame.minY
+            }
+            if newFrame.maxY > visibleFrame.maxY {
+                newFrame.origin.y = visibleFrame.maxY - newFrame.height
+            }
+            if newFrame.maxX > visibleFrame.maxX {
+                newFrame.origin.x = visibleFrame.maxX - newFrame.width
+            }
+            if newFrame.minX < visibleFrame.minX {
+                newFrame.origin.x = visibleFrame.minX
+            }
+        }
+        guard abs(oldFrame.height - newFrame.height) > 0.5
+            || abs(oldFrame.origin.x - newFrame.origin.x) > 0.5
+            || abs(oldFrame.origin.y - newFrame.origin.y) > 0.5 else { return }
         window.setFrame(newFrame, display: true, animate: false)
     }
 }
