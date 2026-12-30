@@ -485,7 +485,7 @@ private func smartCompletionError(for error: Error) -> SMARTReadCompletionError 
     }
     let code: SMARTReadCompletionErrorCode
     switch runnerError {
-    case .invalidDeviceName:
+    case .invalidDeviceName, .unsafeDevice:
         code = .invalidRequest
     case .executableUnavailable:
         code = .executableUnavailable

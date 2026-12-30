@@ -203,7 +203,21 @@ final class HelperOccupancySecurityTests: XCTestCase {
             """
         }
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let runner = SmartctlRunner(executableLocator: { fixture.executable })
+        let runner = SmartctlRunner(
+            executableLocator: { fixture.executable },
+            mediaLookup: { bsdName, _ in
+                LiveHelperAuthoritativeSnapshot.physicalMedia(
+                    from: [
+                        "DeviceIdentifier": "disk4",
+                        "WholeDisk": true,
+                        "Internal": false,
+                        "Ejectable": true,
+                        "VirtualOrPhysical": "Physical",
+                    ],
+                    for: bsdName
+                )
+            }
+        )
 
         _ = try await runner.querySMARTData(
             for: "disk4",
@@ -225,6 +239,123 @@ final class HelperOccupancySecurityTests: XCTestCase {
                 "-j", "--nocheck=standby", "-d", "nvme", "/dev/disk4",
             ]
         )
+    }
+
+    func testSmartctlRejectsIneligibleMediaBeforeLaunching() async throws {
+        let fixture = try makeExecutableFixture { marker in
+            """
+            printf 'started' > '\(marker.path)'
+            printf '{}'
+            """
+        }
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+
+        let eligible: [String: any Sendable] = [
+            "DeviceIdentifier": "disk4",
+            "WholeDisk": true,
+            "Internal": false,
+            "Ejectable": true,
+            "VirtualOrPhysical": "Physical",
+        ]
+        let ineligible: [[String: any Sendable]] = [
+            ["Internal": true],
+            ["WholeDisk": false],
+            ["VirtualOrPhysical": "Virtual"],
+            ["VirtualOrPhysical": "Unknown"],
+            ["DeviceIdentifier": "disk5"],
+        ]
+
+        var legacyWholeKeyOnly = eligible
+        legacyWholeKeyOnly.removeValue(forKey: "WholeDisk")
+        legacyWholeKeyOnly["Whole"] = true
+
+        let rejectedMedia = ineligible.map { overrides in
+            eligible.merging(overrides) { _, replacement in replacement }
+        } + [legacyWholeKeyOnly]
+        for info in rejectedMedia {
+            let runner = SmartctlRunner(
+                executableLocator: { fixture.executable },
+                mediaLookup: { bsdName, _ in
+                    LiveHelperAuthoritativeSnapshot.physicalMedia(from: info, for: bsdName)
+                }
+            )
+            do {
+                _ = try await runner.readSMARTData(for: "disk4", transportHint: .none)
+                XCTFail("Expected rejection for \(info)")
+            } catch let error as SmartctlRunner.RunnerError {
+                XCTAssertEqual(error, .unsafeDevice)
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.pidFile.path))
+        }
+    }
+
+    func testSmartctlAllowsExternalPhysicalWholeDiskWithoutEjectableFlag() async throws {
+        let fixture = try makeExecutableFixture { _ in "printf '{}'" }
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let runner = SmartctlRunner(
+            executableLocator: { fixture.executable },
+            mediaLookup: { bsdName, _ in
+                LiveHelperAuthoritativeSnapshot.physicalMedia(
+                    from: [
+                        "DeviceIdentifier": "disk4",
+                        "WholeDisk": true,
+                        "Internal": false,
+                        "Ejectable": false,
+                        "VirtualOrPhysical": "Physical",
+                    ],
+                    for: bsdName
+                )
+            }
+        )
+
+        let payload = try await runner.readSMARTData(for: "disk4", transportHint: .none)
+        XCTAssertEqual(payload, Data("{}".utf8))
+    }
+
+    func testSmartctlMapsMediaProbeErrorsBeforeLaunching() async throws {
+        let fixture = try makeExecutableFixture { marker in "printf started > '\(marker.path)'" }
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let parseError = CocoaError(.propertyListReadCorrupt)
+        let cases: [(any Error, any Error)] = [
+            (parseError, parseError),
+            (CancellationError(), SmartctlRunner.RunnerError.timedOut),
+        ]
+
+        for (probeError, expectedError) in cases {
+            let runner = SmartctlRunner(
+                executableLocator: { fixture.executable },
+                mediaLookup: { _, _ in throw probeError }
+            )
+            do {
+                _ = try await runner.readSMARTData(for: "disk4", transportHint: .none)
+                XCTFail("Expected media probe failure")
+            } catch {
+                XCTAssertEqual(error as NSError, expectedError as NSError)
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.pidFile.path))
+        }
+    }
+
+    func testSmartctlPreservesCancellationDuringMediaProbe() async throws {
+        let fixture = try makeExecutableFixture { marker in "printf started > '\(marker.path)'" }
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let runner = SmartctlRunner(
+            executableLocator: { fixture.executable },
+            mediaLookup: { _, _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+                throw CancellationError()
+            }
+        )
+        let task = Task {
+            try await runner.readSMARTData(for: "disk4", transportHint: .none)
+        }
+
+        do {
+            _ = try await task.value
+            XCTFail("Expected task cancellation")
+        } catch is CancellationError {
+            XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.pidFile.path))
+        }
     }
 
     func testSectionedSMARTEndpointReturnsRawMergedPayloadAndForwardsTypedRequest() async throws {
@@ -261,7 +392,10 @@ final class HelperOccupancySecurityTests: XCTestCase {
     func testSmartctlRunnerTimeoutKillsTERMResistantProcessBeforeReturning() async throws {
         let fixture = try makeExecutableFixture(body: termResistantFixtureBody)
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let runner = SmartctlRunner(executableLocator: { fixture.executable })
+        let runner = SmartctlRunner(
+            executableLocator: { fixture.executable },
+            mediaLookup: { _, _ in .init(whole: true, external: true, ejectable: true) }
+        )
         let start = ContinuousClock.now
         let task = Task {
             try await runner.readSMARTData(
@@ -286,7 +420,10 @@ final class HelperOccupancySecurityTests: XCTestCase {
     func testSmartctlRunnerCancellationKillsTERMResistantProcessBeforeReturning() async throws {
         let fixture = try makeExecutableFixture(body: termResistantFixtureBody)
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let runner = SmartctlRunner(executableLocator: { fixture.executable })
+        let runner = SmartctlRunner(
+            executableLocator: { fixture.executable },
+            mediaLookup: { _, _ in .init(whole: true, external: true, ejectable: true) }
+        )
         let task = Task {
             try await runner.readSMARTData(for: "disk4", transportHint: .none)
         }
@@ -314,7 +451,10 @@ final class HelperOccupancySecurityTests: XCTestCase {
             """
         }
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let runner = SmartctlRunner(executableLocator: { fixture.executable })
+        let runner = SmartctlRunner(
+            executableLocator: { fixture.executable },
+            mediaLookup: { _, _ in .init(whole: true, external: true, ejectable: true) }
+        )
         let start = ContinuousClock.now
 
         do {
@@ -361,6 +501,7 @@ final class HelperOccupancySecurityTests: XCTestCase {
 
     func testCompletionAwareSMARTReturnsBoundedBusinessErrorEnvelopes() async throws {
         let cases: [(SmartctlRunner.RunnerError, SMARTReadCompletionErrorCode)] = [
+            (.unsafeDevice, .invalidRequest),
             (.executableUnavailable, .executableUnavailable),
             (.timedOut, .timedOut),
             (.commandFailed(exitCode: 2, transportHint: .none, output: String(repeating: "x", count: 64_000)), .commandFailed),
@@ -1170,6 +1311,21 @@ final class HelperOccupancySecurityTests: XCTestCase {
         XCTAssertNil(topology)
     }
 
+    func testLiveTopologyRejectsMissingPartitionInfo() async throws {
+        let query = DiskutilFixtureQuery(responses: [
+            ["list", "-plist", "disk4"]: [
+                "AllDisksAndPartitions": [[
+                    "DeviceIdentifier": "disk4",
+                    "Partitions": [["DeviceIdentifier": "disk4s1"]],
+                ]],
+            ],
+        ])
+
+        let topology = try await LiveHelperDiskTopologySource.topology("disk4", query: query.call)
+        XCTAssertNil(topology)
+        XCTAssertTrue(query.arguments.contains(["info", "-plist", "disk4s1"]))
+    }
+
     func testDifferentWorkflowIsBusyAndSameWorkflowSupersedesCooperatively() async throws {
         let inspector = BlockingHelperProcessInspector()
         let scanner = HelperOccupancyScanner(inspector: inspector)
@@ -1425,6 +1581,19 @@ final class HelperOccupancySecurityTests: XCTestCase {
         XCTAssertFalse(response.isComplete)
     }
 
+    func testTopologyRunnerReturnsNilWhenPropertyListCommandFailsWithoutOutput() async throws {
+        let fixture = try makeExecutableFixture { _ in "exit 1" }
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let runner = HelperTopologyCommandRunner(executableURL: fixture.executable)
+
+        let info = try await runner.propertyList(
+            arguments: ["info", "-plist", "disk4"],
+            deadline: ContinuousClock.now.advanced(by: .seconds(2)),
+            cancellation: HelperOperationCancellation()
+        )
+        XCTAssertNil(info)
+    }
+
     func testTopologyRunnerTerminatesHangingProcessAtDeadline() async throws {
         let runner = HelperTopologyCommandRunner(executableURL: URL(fileURLWithPath: "/bin/sleep"))
         let cancellation = HelperOperationCancellation()
@@ -1518,6 +1687,20 @@ final class HelperOccupancySecurityTests: XCTestCase {
         XCTAssertNil(afterDrain.error)
         let callsAfterDrain = await snapshots.callCountValue()
         XCTAssertEqual(callsAfterDrain, 2)
+    }
+
+    func testAuthoritativeSnapshotRejectsExternalEjectableVirtualDiskImage() {
+        let media = LiveHelperAuthoritativeSnapshot.physicalMedia(
+            from: [
+                "DeviceIdentifier": "disk4",
+                "WholeDisk": true,
+                "Internal": false,
+                "Ejectable": true,
+                "VirtualOrPhysical": "Virtual",
+            ],
+            for: "disk4"
+        )
+        XCTAssertNil(media)
     }
 
     func testAuthoritativeSnapshotFailsClosedWhenRegistryIdentityDrifts() async throws {

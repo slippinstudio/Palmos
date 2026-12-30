@@ -711,6 +711,22 @@ final class DeviceIOQuiescerTests: XCTestCase {
     }
 
     @MainActor
+    func testCapacityRefreshContinuesWhenAResourceReadThrows() async {
+        let refresher = VolumeCapacityRefresher()
+        defer { refresher.stop() }
+        let missingMount = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        XCTAssertThrowsError(try missingMount.resourceValues(forKeys: [.volumeTotalCapacityKey]))
+
+        let updated = expectation(description: "capacity for the readable mount")
+        refresher.onUpdate = { updates in
+            XCTAssertEqual(updates.map(\.bsdName), ["disk5s1"])
+            updated.fulfill()
+        }
+        refresher.start(mountPoints: ["disk4s1": missingMount.path, "disk5s1": "/"])
+        await fulfillment(of: [updated], timeout: 2)
+    }
+
+    @MainActor
     func testCapacityReadsUnmappedAndResumesMappedResourceValuesAfterBarrierRelease() async throws {
         let tracker = DeviceIOTracker()
         let reads = LockedCounter()

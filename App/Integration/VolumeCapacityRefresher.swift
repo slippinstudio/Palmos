@@ -1,7 +1,10 @@
 import Foundation
+import OSLog
 
 @MainActor
 final class VolumeCapacityRefresher {
+    nonisolated private static let logger = Logger(subsystem: "com.palmos.app", category: "VolumeCapacity")
+
     struct CapacityUpdate: Sendable {
         let bsdName: String
         let totalBytes: Int64
@@ -123,14 +126,19 @@ final class VolumeCapacityRefresher {
             .volumeTotalCapacityKey,
             .volumeAvailableCapacityKey
         ]
-        guard let values = try? url.resourceValues(forKeys: keys),
-              let total = values.volumeTotalCapacity,
-              let available = values.volumeAvailableCapacity else { return nil }
-        return CapacityUpdate(
-            bsdName: bsdName,
-            totalBytes: Int64(total),
-            availableBytes: Int64(available),
-            consumedBytes: Int64(total) - Int64(available)
-        )
+        do {
+            let values = try url.resourceValues(forKeys: keys)
+            guard let total = values.volumeTotalCapacity,
+                  let available = values.volumeAvailableCapacity else { return nil }
+            return CapacityUpdate(
+                bsdName: bsdName,
+                totalBytes: Int64(total),
+                availableBytes: Int64(available),
+                consumedBytes: Int64(total) - Int64(available)
+            )
+        } catch {
+            Self.logger.error("Failed to read capacity for \(bsdName, privacy: .private): \(error.localizedDescription, privacy: .private)")
+            return nil
+        }
     }
 }

@@ -10,6 +10,34 @@ final class Task7HelperPackagingTests: XCTestCase {
         case notAppHosted(String)
     }
 
+    func testBundledPrivacyManifestDeclaresRequiredReasonsAndNoDataCollection() throws {
+        struct Manifest: Decodable {
+            struct AccessedAPI: Decodable, Equatable {
+                let NSPrivacyAccessedAPIType: String
+                let NSPrivacyAccessedAPITypeReasons: [String]
+            }
+
+            let NSPrivacyTracking: Bool
+            let NSPrivacyCollectedDataTypes: [[String: String]]
+            let NSPrivacyAccessedAPITypes: [AccessedAPI]
+        }
+
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let manifest = try PropertyListDecoder().decode(Manifest.self, from: Data(contentsOf: url))
+        XCTAssertFalse(manifest.NSPrivacyTracking)
+        XCTAssertTrue(manifest.NSPrivacyCollectedDataTypes.isEmpty)
+        XCTAssertEqual(manifest.NSPrivacyAccessedAPITypes, [
+            .init(
+                NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+                NSPrivacyAccessedAPITypeReasons: ["85F4.1"]
+            ),
+            .init(
+                NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+                NSPrivacyAccessedAPITypeReasons: ["CA92.1"]
+            ),
+        ])
+    }
+
     func testEmbeddedHelperIncludesBlessableLaunchdPlistSection() throws {
         let launchdPlist = try embeddedLaunchdPlist()
 
@@ -90,7 +118,7 @@ final class Task7HelperPackagingTests: XCTestCase {
         try assertBundledLicense(
             resource: "LICENSE",
             extension: nil,
-            expectedSHA256: "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+            expectedSHA256: "3ab664a716dd2a5d7d49faa8043cc7df1b22d99305aa1b5c79d20d46fa537ec6"
         )
     }
 

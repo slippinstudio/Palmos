@@ -60,7 +60,7 @@ enum LiveHelperDiskTopologySource {
                 arguments: ["info", "-plist", partitionName],
                 deadline: deadline,
                 cancellation: cancellation
-            ) else { continue }
+            ) else { return nil }
             if let container = info["APFSContainerReference"] as? String,
                container.range(of: #"^disk[0-9]+$"#, options: .regularExpression) != nil {
                 containerNames.insert(container)
@@ -94,7 +94,7 @@ enum LiveHelperDiskTopologySource {
         let partitionNames = physical.names.filter { $0 != bsdName }
         var containerNames = Set<String>()
         for partitionName in partitionNames {
-            guard let info = try query(["info", "-plist", partitionName]) else { continue }
+            guard let info = try query(["info", "-plist", partitionName]) else { return nil }
             if let container = info["APFSContainerReference"] as? String,
                container.range(of: #"^disk[0-9]+$"#, options: .regularExpression) != nil {
                 containerNames.insert(container)

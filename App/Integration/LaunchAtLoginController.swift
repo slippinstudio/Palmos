@@ -1,3 +1,4 @@
+import AppKit
 import ServiceManagement
 
 protocol LaunchAtLoginServicing: Sendable {
@@ -38,10 +39,31 @@ final class LaunchAtLoginController: ObservableObject {
     @Published private(set) var lastErrorMessage: String?
 
     private let service: any LaunchAtLoginServicing
+    private let notificationCenter: NotificationCenter
+    private var activationObserver: (any NSObjectProtocol)?
 
-    init(service: any LaunchAtLoginServicing = LiveLaunchAtLoginService(service: .mainApp)) {
+    init(
+        service: any LaunchAtLoginServicing = LiveLaunchAtLoginService(service: .mainApp),
+        notificationCenter: NotificationCenter = .default
+    ) {
         self.service = service
+        self.notificationCenter = notificationCenter
         self.status = service.status
+        activationObserver = notificationCenter.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.refreshStatus()
+            }
+        }
+    }
+
+    isolated deinit {
+        if let activationObserver {
+            notificationCenter.removeObserver(activationObserver)
+        }
     }
 
     var isEnabled: Bool {

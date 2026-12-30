@@ -22,6 +22,7 @@ struct HelperTopologyCommandRunner: Sendable {
         cancellation: HelperOperationCancellation
     ) async throws -> [String: Any]? {
         let data = try await run(arguments: arguments, deadline: deadline, cancellation: cancellation)
+        guard !data.isEmpty else { return nil }
         return try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
     }
 

@@ -223,7 +223,7 @@ jobs:
             --sign "$SIGNING_IDENTITY" \
             --identifier com.palmos.smartservice.smartctl \
             --options runtime \
-            --timestamp=none \
+            --timestamp \
             --keychain "$SIGNING_KEYCHAIN_PATH" \
             "$COMPANION_PATH"
           codesign --verify --strict --verbose=2 "$COMPANION_PATH"

@@ -25,6 +25,7 @@ protocol SMARTDataRunning: Sendable {
 final class SmartctlRunner: SMARTDataRunning, @unchecked Sendable {
     enum RunnerError: LocalizedError, Equatable {
         case invalidDeviceName(String)
+        case unsafeDevice
         case executableUnavailable
         case commandFailed(exitCode: Int32, transportHint: SmartctlTransportHint, output: String)
         case emptyOutput
@@ -35,6 +36,8 @@ final class SmartctlRunner: SMARTDataRunning, @unchecked Sendable {
             switch self {
             case let .invalidDeviceName(deviceName):
                 return "Unsupported SMART device name: \(deviceName)"
+            case .unsafeDevice:
+                return "SMART requires an available external physical whole disk."
             case .executableUnavailable:
                 return "SMART monitoring is unavailable because the trusted smartctl companion is not installed."
             case let .commandFailed(exitCode, transportHint, output):
@@ -57,11 +60,15 @@ final class SmartctlRunner: SMARTDataRunning, @unchecked Sendable {
     static let trustedExecutableIdentifier = "com.palmos.smartservice.smartctl"
 
     private let executableLocator: @Sendable () throws -> URL
+    private let mediaLookup: @Sendable (String, ContinuousClock.Instant) async throws -> HelperDiskMedia?
 
     init(
-        executableLocator: @escaping @Sendable () throws -> URL = SmartctlRunner.trustedExecutable
+        executableLocator: @escaping @Sendable () throws -> URL = SmartctlRunner.trustedExecutable,
+        mediaLookup: @escaping @Sendable (String, ContinuousClock.Instant) async throws -> HelperDiskMedia? =
+            LiveHelperAuthoritativeSnapshot.physicalMedia(for:deadline:)
     ) {
         self.executableLocator = executableLocator
+        self.mediaLookup = mediaLookup
     }
 
     func readSMARTData(
@@ -101,7 +108,11 @@ final class SmartctlRunner: SMARTDataRunning, @unchecked Sendable {
         arguments queryArguments: [String],
         timeout: Duration
     ) async throws -> Data {
-        let sanitizedBSDName = try sanitize(physicalDeviceBSDName)
+        do {
+            try HelperOccupancyRequestValidator.validateBSDName(physicalDeviceBSDName)
+        } catch HelperOccupancyError.invalidRequest {
+            throw RunnerError.invalidDeviceName(physicalDeviceBSDName)
+        }
         let process = Process()
         let controller = RunningProcess(process)
 
@@ -117,7 +128,7 @@ final class SmartctlRunner: SMARTDataRunning, @unchecked Sendable {
             try Task.checkCancellation()
 
             process.arguments = arguments(
-                for: sanitizedBSDName,
+                for: physicalDeviceBSDName,
                 transportHint: transportHint,
                 queryArguments: queryArguments
             )
@@ -129,12 +140,14 @@ final class SmartctlRunner: SMARTDataRunning, @unchecked Sendable {
 
             let stdoutReader = BoundedPipeReader(stdout.fileHandleForReading, limit: Self.stdoutLimit)
             let stderrReader = BoundedPipeReader(stderr.fileHandleForReading, limit: Self.stderrLimit)
+            let deadline = ContinuousClock.now.advanced(by: timeout)
+            try await validateMedia(for: physicalDeviceBSDName, deadline: deadline)
+            guard ContinuousClock.now < deadline else { throw RunnerError.timedOut }
             try controller.launch()
 
             async let stdoutResult = stdoutReader.read()
             async let stderrResult = stderrReader.read()
 
-            let deadline = ContinuousClock.now.advanced(by: timeout)
             let monitor = Task {
                 while controller.isRunning {
                     if ContinuousClock.now >= deadline {
@@ -186,14 +199,21 @@ final class SmartctlRunner: SMARTDataRunning, @unchecked Sendable {
         (try? executableLocator()) != nil
     }
 
-    private func sanitize(_ physicalDeviceBSDName: String) throws -> String {
-        guard physicalDeviceBSDName.range(
-            of: #"^disk\d+$"#,
-            options: .regularExpression
-        ) != nil else {
-            throw RunnerError.invalidDeviceName(physicalDeviceBSDName)
+    private func validateMedia(for bsdName: String, deadline: ContinuousClock.Instant) async throws {
+        let media: HelperDiskMedia?
+        do {
+            media = try await mediaLookup(bsdName, deadline)
+        } catch {
+            try Task.checkCancellation()
+            if error is CancellationError {
+                throw RunnerError.timedOut
+            }
+            throw error
         }
-        return physicalDeviceBSDName
+        try Task.checkCancellation()
+        guard let media, media.whole, media.external else {
+            throw RunnerError.unsafeDevice
+        }
     }
 
     private func arguments(

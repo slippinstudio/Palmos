@@ -74,13 +74,10 @@ enum LiveHelperAuthoritativeSnapshot {
             deadline: deadline,
             cancellation: cancellation
         ) else { throw HelperOccupancyError.targetUnavailable }
-        try HelperOccupancyRequestValidator.validate(
-            HelperDiskMedia(
-                whole: mediaInfo["Whole"] as? Bool == true,
-                external: mediaInfo["Internal"] as? Bool == false,
-                ejectable: mediaInfo["Ejectable"] as? Bool == true
-            )
-        )
+        guard let media = physicalMedia(from: mediaInfo, for: bsdName) else {
+            throw HelperOccupancyError.unsafeTarget
+        }
+        try HelperOccupancyRequestValidator.validate(media)
 
         let topology = try await LiveHelperDiskTopologySource.topology(
             bsdName,
@@ -97,6 +94,43 @@ enum LiveHelperAuthoritativeSnapshot {
             throw HelperOccupancyError.unsafeTarget
         }
         return try await HelperDiskTopologyResolver(load: { _ in topology }).resolve(wholeBSDName: bsdName)
+    }
+
+    static func physicalMedia(
+        for bsdName: String,
+        deadline: ContinuousClock.Instant
+    ) async throws -> HelperDiskMedia? {
+        try Task.checkCancellation()
+        guard let identityBefore = registryIdentity(for: bsdName) else { return nil }
+
+        let cancellation = HelperOperationCancellation()
+        let info = try await withTaskCancellationHandler {
+            try await HelperTopologyCommandRunner().propertyList(
+                arguments: ["info", "-plist", bsdName],
+                deadline: deadline,
+                cancellation: cancellation
+            )
+        } onCancel: {
+            cancellation.cancel()
+        }
+        try Task.checkCancellation()
+        guard let info,
+              registryIdentity(for: bsdName) == identityBefore else { return nil }
+        return physicalMedia(from: info, for: bsdName)
+    }
+
+    static func physicalMedia(from info: [String: Any], for bsdName: String) -> HelperDiskMedia? {
+        guard info["DeviceIdentifier"] as? String == bsdName,
+              info["VirtualOrPhysical"] as? String == "Physical" else { return nil }
+        return diskMedia(from: info)
+    }
+
+    private static func diskMedia(from info: [String: Any]) -> HelperDiskMedia {
+        HelperDiskMedia(
+            whole: info["WholeDisk"] as? Bool == true,
+            external: info["Internal"] as? Bool == false,
+            ejectable: info["Ejectable"] as? Bool == true
+        )
     }
 
     static func registryIdentity(for bsdName: String) -> UInt64? {

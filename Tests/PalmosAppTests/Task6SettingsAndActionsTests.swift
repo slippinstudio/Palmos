@@ -1,6 +1,7 @@
 import XCTest
 @testable import PalmosApp
 
+import AppKit
 import Foundation
 import ServiceManagement
 import PalmosCore
@@ -42,15 +43,32 @@ final class Task6SettingsAndActionsTests: XCTestCase {
     @MainActor
     func testLaunchAtLoginRefreshStatusPicksUpExternalSystemChanges() {
         let service = StubLaunchAtLoginService(status: .notRegistered)
-        let controller = LaunchAtLoginController(service: service)
+        let center = NotificationCenter()
+        let controller = LaunchAtLoginController(service: service, notificationCenter: center)
 
         XCTAssertFalse(controller.isEnabled)
 
         service.status = .enabled
-        controller.refreshStatus()
+        center.post(name: NSApplication.didBecomeActiveNotification, object: nil)
 
         XCTAssertEqual(controller.status, .enabled)
         XCTAssertTrue(controller.isEnabled)
+    }
+
+    @MainActor
+    func testLaunchAtLoginObserverDoesNotRetainController() {
+        let center = NotificationCenter()
+        weak var releasedController: LaunchAtLoginController?
+        do {
+            let controller = LaunchAtLoginController(
+                service: StubLaunchAtLoginService(status: .notRegistered),
+                notificationCenter: center
+            )
+            releasedController = controller
+            XCTAssertNotNil(releasedController)
+        }
+        XCTAssertNil(releasedController)
+        center.post(name: NSApplication.didBecomeActiveNotification, object: nil)
     }
 
     @MainActor
