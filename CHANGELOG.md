@@ -2,6 +2,23 @@
 
 All notable changes to Palmos releases are recorded here.
 
+## [0.6.0] - 2026-12-30
+
+### Added
+
+- Added a first-run onboarding flow powered by `OnboardKit 1.0.3` (Welcome, optional SMART Helper setup, preferences, and completion) with a reopen entry under General settings.
+- Added launch gating to silently skip automatic onboarding for existing upgraded users and login-item launches, coordinated window activation policy across Settings and Onboarding windows, and bundled `OnboardKit-LICENSE.txt`.
+
+### Security
+
+- Hardened external physical whole-disk validation for SMART monitoring (fixed `WholeDisk` check, rejected virtual `.dmg` disks, fail-closed on missing partition data, and surfaced probe failures explicitly).
+- Added `PrivacyInfo.xcprivacy` declarations and synchronized `LICENSE` digest metadata.
+
+### Fixed
+
+- Refreshed login-item approval state on app activation, prevented routine helper refreshes from stealing focus, avoided launch-at-login toggle bounce during asynchronous unregister, and preserved the launch-time language baseline for relaunch hints.
+- Added diagnostic logging for disk capacity errors and timestamp output for `smartctl`.
+
 ## [0.5.2] - 2026-12-27
 
 ### Changed
