@@ -130,6 +130,14 @@ final class Task7HelperPackagingTests: XCTestCase {
         )
     }
 
+    func testAppBundleIncludesExactOnboardKitLicense() throws {
+        try assertBundledLicense(
+            resource: "OnboardKit-LICENSE",
+            extension: "txt",
+            expectedSHA256: "3ab664a716dd2a5d7d49faa8043cc7df1b22d99305aa1b5c79d20d46fa537ec6"
+        )
+    }
+
     func testAppBundleIncludesSparkleUpdateConfiguration() throws {
         let appBundleURL = try appBundleURL()
 

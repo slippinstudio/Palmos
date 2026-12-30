@@ -22,6 +22,16 @@ enum UpdateCheckSchedule: String, CaseIterable, Identifiable, Sendable {
         case .never: "Never"
         }
     }
+
+    var localizedTitle: String {
+        switch self {
+        case .onLaunch: String(localized: "At startup")
+        case .daily: String(localized: "Once per day")
+        case .weekly: String(localized: "Once per week")
+        case .monthly: String(localized: "Once per month")
+        case .never: String(localized: "Never")
+        }
+    }
 }
 
 struct UpdateCheckConfiguration: Equatable, Sendable {

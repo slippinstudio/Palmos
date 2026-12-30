@@ -11,6 +11,10 @@
 		4D1900000000000000000001 /* ApplicationUpdateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1920000000000000000001 /* ApplicationUpdateController.swift */; };
 		4D1900000000000000000002 /* ApplicationUpdateControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1920000000000000000002 /* ApplicationUpdateControllerTests.swift */; };
 		4D1900000000000000000003 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 4D1930000000000000000002 /* Sparkle */; };
+		4D1B00000000000000000001 /* OnboardKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4D1B30000000000000000002 /* OnboardKit */; };
+		4D1B00000000000000000002 /* OnboardingLaunchGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1B20000000000000000001 /* OnboardingLaunchGate.swift */; };
+		4D1B00000000000000000003 /* OnboardingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1B20000000000000000002 /* OnboardingWindowController.swift */; };
+		4D1B00000000000000000004 /* OnboardingIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1B20000000000000000003 /* OnboardingIntegrationTests.swift */; };
 		100000000000000000000001 /* PalmosApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000001 /* PalmosApp.swift */; };
 		100000000000000000000002 /* PalmosAppController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000002 /* PalmosAppController.swift */; };
 		100000000000000000000003 /* PalmosAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000003 /* PalmosAppState.swift */; };
@@ -126,6 +130,7 @@
 		100000000000000000000078 /* SmartctlCompanionInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000065 /* SmartctlCompanionInstaller.swift */; };
 		100000000000000000000079 /* smartmontools-COPYING.txt in Resources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000066 /* smartmontools-COPYING.txt */; };
 		10000000000000000000008B /* MenuBarExtraAccess-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000008B /* MenuBarExtraAccess-LICENSE.txt */; };
+		4D1B00000000000000000005 /* OnboardKit-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4D1B20000000000000000004 /* OnboardKit-LICENSE.txt */; };
 		10000000000000000000008C /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 20000000000000000000008C /* LICENSE */; };
 		BE7C5994305ACC7A0041C3BF /* Palmos.icon in Resources */ = {isa = PBXBuildFile; fileRef = BE7C5993305ACC7A0041C3BF /* Palmos.icon */; };
 		100000000000000000000060 /* HelperAuthoritativeSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 200000000000000000000057 /* HelperAuthoritativeSnapshot.swift */; };
@@ -193,6 +198,9 @@
 		4D1700000000000000000002 /* AboutSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsPane.swift; sourceTree = "<group>"; };
 		4D1920000000000000000001 /* ApplicationUpdateController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationUpdateController.swift; sourceTree = "<group>"; };
 		4D1920000000000000000002 /* ApplicationUpdateControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationUpdateControllerTests.swift; sourceTree = "<group>"; };
+		4D1B20000000000000000001 /* OnboardingLaunchGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingLaunchGate.swift; sourceTree = "<group>"; };
+		4D1B20000000000000000002 /* OnboardingWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWindowController.swift; sourceTree = "<group>"; };
+		4D1B20000000000000000003 /* OnboardingIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingIntegrationTests.swift; sourceTree = "<group>"; };
 		200000000000000000000001 /* PalmosApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PalmosApp.swift; sourceTree = "<group>"; };
 		200000000000000000000002 /* PalmosAppController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PalmosAppController.swift; sourceTree = "<group>"; };
 		200000000000000000000003 /* PalmosAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PalmosAppState.swift; sourceTree = "<group>"; };
@@ -249,6 +257,7 @@
 		200000000000000000000065 /* SmartctlCompanionInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartctlCompanionInstaller.swift; sourceTree = "<group>"; };
 		200000000000000000000066 /* smartmontools-COPYING.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "smartmontools-COPYING.txt"; sourceTree = "<group>"; };
 		20000000000000000000008B /* MenuBarExtraAccess-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MenuBarExtraAccess-LICENSE.txt"; sourceTree = "<group>"; };
+		4D1B20000000000000000004 /* OnboardKit-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "OnboardKit-LICENSE.txt"; sourceTree = "<group>"; };
 		20000000000000000000008C /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
 		200000000000000000000080 /* BoundedProcessFDEnumerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoundedProcessFDEnumerator.swift; sourceTree = "<group>"; };
 		200000000000000000000085 /* ThroughputSamplingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThroughputSamplingCoordinator.swift; sourceTree = "<group>"; };
@@ -333,6 +342,7 @@
 				10000000000000000000000C /* PalmosCore in Frameworks */,
 				E268DE9D187C136F974A3F7E /* MenuBarExtraAccess in Frameworks */,
 				4D1900000000000000000003 /* Sparkle in Frameworks */,
+				4D1B00000000000000000001 /* OnboardKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -398,6 +408,7 @@
 			isa = PBXGroup;
 			children = (
 				4D1920000000000000000001 /* ApplicationUpdateController.swift */,
+				4D1B20000000000000000001 /* OnboardingLaunchGate.swift */,
 				200000000000000000000001 /* PalmosApp.swift */,
 				200000000000000000000002 /* PalmosAppController.swift */,
 				4D1620000000000000000002 /* DeviceContextMerger.swift */,
@@ -426,6 +437,7 @@
 			isa = PBXGroup;
 			children = (
 				4D1700000000000000000002 /* AboutSettingsPane.swift */,
+				4D1B20000000000000000002 /* OnboardingWindowController.swift */,
 				200000000000000000000068 /* PanelValueFormatter.swift */,
 				20000000000000000000005D /* EjectRecoveryView.swift */,
 				20000000000000000000005E /* EjectForceConfirmationModifier.swift */,
@@ -496,6 +508,7 @@
 			isa = PBXGroup;
 			children = (
 				4D1920000000000000000002 /* ApplicationUpdateControllerTests.swift */,
+				4D1B20000000000000000003 /* OnboardingIntegrationTests.swift */,
 				4D1620000000000000000001 /* DeviceContextMergerTests.swift */,
 				200000000000000000000086 /* SystemProfilerParserBoundaryTests.swift */,
 				200000000000000000000061 /* SafeEjectIntegrationTests.swift */,
@@ -586,6 +599,7 @@
 			isa = PBXGroup;
 			children = (
 				20000000000000000000008B /* MenuBarExtraAccess-LICENSE.txt */,
+				4D1B20000000000000000004 /* OnboardKit-LICENSE.txt */,
 				200000000000000000000066 /* smartmontools-COPYING.txt */,
 			);
 			path = Licensing;
@@ -685,6 +699,7 @@
 				500000000000000000000001 /* PalmosCore */,
 				322662F17F85D329F8C03472 /* MenuBarExtraAccess */,
 				4D1930000000000000000002 /* Sparkle */,
+				4D1B30000000000000000002 /* OnboardKit */,
 			);
 			productName = Palmos;
 			productReference = 20000000000000000000000C /* Palmos.app */;
@@ -785,6 +800,7 @@
 				500000000000000000000003 /* XCLocalSwiftPackageReference "PalmosCore" */,
 				8832A9379E3BBB9A435FCE32 /* XCRemoteSwiftPackageReference "MenuBarExtraAccess" */,
 				4D1930000000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */,
+				4D1B30000000000000000001 /* XCRemoteSwiftPackageReference "OnboardKit" */,
 			);
 			productRefGroup = 30000000000000000000000A /* Products */;
 			projectDirPath = "";
@@ -806,6 +822,7 @@
 				100000000000000000000012 /* Localizable.xcstrings in Resources */,
 				100000000000000000000039 /* PrivacyInfo.xcprivacy in Resources */,
 				10000000000000000000008B /* MenuBarExtraAccess-LICENSE.txt in Resources */,
+				4D1B00000000000000000005 /* OnboardKit-LICENSE.txt in Resources */,
 				10000000000000000000008C /* LICENSE in Resources */,
 				BE7C5994305ACC7A0041C3BF /* Palmos.icon in Resources */,
 				100000000000000000000079 /* smartmontools-COPYING.txt in Resources */,
@@ -887,6 +904,8 @@
 			files = (
 				4D1700000000000000000001 /* AboutSettingsPane.swift in Sources */,
 				4D1900000000000000000001 /* ApplicationUpdateController.swift in Sources */,
+				4D1B00000000000000000002 /* OnboardingLaunchGate.swift in Sources */,
+				4D1B00000000000000000003 /* OnboardingWindowController.swift in Sources */,
 				100000000000000000000065 /* EjectLocalization.swift in Sources */,
 				100000000000000000000066 /* EjectRecoveryView.swift in Sources */,
 				100000000000000000000067 /* EjectForceConfirmationModifier.swift in Sources */,
@@ -961,6 +980,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D1900000000000000000002 /* ApplicationUpdateControllerTests.swift in Sources */,
+				4D1B00000000000000000004 /* OnboardingIntegrationTests.swift in Sources */,
 				4D1600000000000000000001 /* DeviceContextMergerTests.swift in Sources */,
 				10000000000000000000006A /* SafeEjectIntegrationTests.swift in Sources */,
 				4B4000000000000000000001 /* ExternalDeviceDiscoveryObservationTests.swift in Sources */,
@@ -1256,6 +1276,14 @@
 				version = 2.10.0;
 			};
 		};
+		4D1B30000000000000000001 /* XCRemoteSwiftPackageReference "OnboardKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/slippinstudio/OnboardKit.git";
+			requirement = {
+				kind = exactVersion;
+				version = 1.0.3;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1268,6 +1296,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4D1930000000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		4D1B30000000000000000002 /* OnboardKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D1B30000000000000000001 /* XCRemoteSwiftPackageReference "OnboardKit" */;
+			productName = OnboardKit;
 		};
 		500000000000000000000001 /* PalmosCore */ = {
 			isa = XCSwiftPackageProductDependency;

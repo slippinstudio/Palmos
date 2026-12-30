@@ -80,12 +80,51 @@ protocol SettingsWindowPresenting: AnyObject {
     func present()
 }
 
+enum ManagedWindowKind: Hashable, Sendable {
+    case settings
+    case onboarding
+}
+
+/// Owns the menu-bar app's `NSApplication.ActivationPolicy` across all
+/// standard windows (Settings and Onboarding) so closing one window never
+/// demotes the app back to `.accessory` while another window remains open.
+@MainActor
+final class WindowActivationCoordinator {
+    private let application: any SettingsApplicationProviding
+    private var openWindows: Set<ManagedWindowKind> = []
+
+    init(application: any SettingsApplicationProviding = LiveSettingsApplication()) {
+        self.application = application
+    }
+
+    var hasOpenWindows: Bool {
+        openWindows.isEmpty == false
+    }
+
+    func isOpen(_ window: ManagedWindowKind) -> Bool {
+        openWindows.contains(window)
+    }
+
+    func windowWillOpen(_ window: ManagedWindowKind) {
+        openWindows.insert(window)
+        application.setActivationPolicy(.regular)
+        application.activate()
+    }
+
+    func windowDidClose(_ window: ManagedWindowKind) {
+        guard openWindows.remove(window) != nil else { return }
+        if openWindows.isEmpty {
+            application.setActivationPolicy(.accessory)
+        }
+    }
+}
+
 /// Owns the AppKit settings window used by the menu-bar-only application.
 /// AppKit controls the preference toolbar and window chrome; SwiftUI only
 /// renders the selected pane's content.
 @MainActor
 final class SettingsWindowActivator: ObservableObject {
-    private let application: any SettingsApplicationProviding
+    private let activationCoordinator: WindowActivationCoordinator
     private let makeWindowController: @MainActor () -> any SettingsWindowPresenting
     private var windowController: (any SettingsWindowPresenting)?
 
@@ -98,9 +137,11 @@ final class SettingsWindowActivator: ObservableObject {
         onRequestRelaunch: @escaping () -> Void,
         updateController: ApplicationUpdateController = ApplicationUpdateController(updaterEnabled: false),
         onCheckForUpdates: @escaping () -> Void,
+        onReopenOnboarding: @escaping () -> Void = {},
+        activationCoordinator: WindowActivationCoordinator? = nil,
         application: any SettingsApplicationProviding = LiveSettingsApplication()
     ) {
-        self.application = application
+        self.activationCoordinator = activationCoordinator ?? WindowActivationCoordinator(application: application)
         makeWindowController = {
             SettingsWindowController(
                 settings: settings,
@@ -110,22 +151,30 @@ final class SettingsWindowActivator: ObservableObject {
                 onRefreshHelperStatus: onRefreshHelperStatus,
                 onRequestRelaunch: onRequestRelaunch,
                 updateController: updateController,
-                onCheckForUpdates: onCheckForUpdates
+                onCheckForUpdates: onCheckForUpdates,
+                onReopenOnboarding: onReopenOnboarding
             )
         }
+    }
+
+    init(
+        activationCoordinator: WindowActivationCoordinator,
+        makeWindowController: @escaping @MainActor () -> any SettingsWindowPresenting
+    ) {
+        self.activationCoordinator = activationCoordinator
+        self.makeWindowController = makeWindowController
     }
 
     init(
         application: any SettingsApplicationProviding,
         makeWindowController: @escaping @MainActor () -> any SettingsWindowPresenting
     ) {
-        self.application = application
+        self.activationCoordinator = WindowActivationCoordinator(application: application)
         self.makeWindowController = makeWindowController
     }
 
     func open() {
-        application.setActivationPolicy(.regular)
-        application.activate()
+        activationCoordinator.windowWillOpen(.settings)
 
         let windowController = windowController ?? makeSettingsWindowController()
         windowController.present()
@@ -134,7 +183,7 @@ final class SettingsWindowActivator: ObservableObject {
     private func makeSettingsWindowController() -> any SettingsWindowPresenting {
         let controller = makeWindowController()
         controller.onClose = { [weak self] in
-            self?.application.setActivationPolicy(.accessory)
+            self?.activationCoordinator.windowDidClose(.settings)
         }
         windowController = controller
         return controller
@@ -155,6 +204,7 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
     private let onRequestRelaunch: () -> Void
     private let updateController: ApplicationUpdateController
     private let onCheckForUpdates: () -> Void
+    private let onReopenOnboarding: () -> Void
     private let settingsToolbar = NSToolbar(identifier: "palmos-settings")
     private let hostingController = NSHostingController(rootView: AnyView(EmptyView()))
     private var resizeGeneration = 0
@@ -171,7 +221,8 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
         onRefreshHelperStatus: @escaping () -> Void,
         onRequestRelaunch: @escaping () -> Void,
         updateController: ApplicationUpdateController = ApplicationUpdateController(updaterEnabled: false),
-        onCheckForUpdates: @escaping () -> Void
+        onCheckForUpdates: @escaping () -> Void,
+        onReopenOnboarding: @escaping () -> Void = {}
     ) {
         self.settings = settings
         self.launchAtLoginController = launchAtLoginController
@@ -181,6 +232,7 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
         self.onRequestRelaunch = onRequestRelaunch
         self.updateController = updateController
         self.onCheckForUpdates = onCheckForUpdates
+        self.onReopenOnboarding = onReopenOnboarding
 
         let window = NSWindow(
             contentRect: NSRect(
@@ -281,6 +333,7 @@ final class SettingsWindowController: NSWindowController, SettingsWindowPresenti
                 onRequestRelaunch: onRequestRelaunch,
                 updateController: updateController,
                 onCheckForUpdates: onCheckForUpdates,
+                onReopenOnboarding: onReopenOnboarding,
                 onPreferredHeightChange: { [weak self] height in
                     self?.scheduleResize(toFit: height)
                 }

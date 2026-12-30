@@ -3,15 +3,34 @@ import SwiftUI
 
 @main
 struct PalmosApp: App {
+    @NSApplicationDelegateAdaptor(PalmosAppDelegate.self) private var appDelegate
     @StateObject private var controller: PalmosAppController
     @StateObject private var settingsWindowActivator: SettingsWindowActivator
+    private let windowActivationCoordinator: WindowActivationCoordinator
+    private let onboardingLaunchGate: OnboardingLaunchGate
+    private let onboardingWindowController: OnboardingWindowController
     private let applicationUpdater: ApplicationUpdateController
     private let applicationRelauncher: ApplicationRelaunchController
 
     init() {
+        // Snapshot pre-onboarding persisted state before Sparkle initializes
+        // and writes first-launch keys to UserDefaults.
+        let onboardingLaunchGate = OnboardingLaunchGate()
         let controller = Self.makeController()
         let applicationUpdater = ApplicationUpdateController()
         let applicationRelauncher = ApplicationRelaunchController()
+        let windowActivationCoordinator = WindowActivationCoordinator()
+        let onboardingWindowController = OnboardingWindowController(
+            controller: controller,
+            updateController: applicationUpdater,
+            activationCoordinator: windowActivationCoordinator,
+            onCompleted: {
+                onboardingLaunchGate.markCompleted()
+            },
+            onDismissed: {
+                onboardingLaunchGate.markDismissed()
+            }
+        )
         _controller = StateObject(wrappedValue: controller)
         _settingsWindowActivator = StateObject(wrappedValue: SettingsWindowActivator(
             settings: controller.settings,
@@ -29,10 +48,23 @@ struct PalmosApp: App {
             updateController: applicationUpdater,
             onCheckForUpdates: { [weak applicationUpdater] in
                 applicationUpdater?.checkForUpdates()
-            }
+            },
+            onReopenOnboarding: {
+                onboardingWindowController.present()
+            },
+            activationCoordinator: windowActivationCoordinator
         ))
+        self.windowActivationCoordinator = windowActivationCoordinator
+        self.onboardingLaunchGate = onboardingLaunchGate
+        self.onboardingWindowController = onboardingWindowController
         self.applicationUpdater = applicationUpdater
         self.applicationRelauncher = applicationRelauncher
+
+        appDelegate.configureLaunchHandler { isLoginItem in
+            if onboardingLaunchGate.evaluateAutomaticLaunch(isLoginItem: isLoginItem) == .presentOnboarding {
+                onboardingWindowController.present()
+            }
+        }
     }
 
     @MainActor

@@ -34,6 +34,54 @@ final class SettingsWindowActivatorTests: XCTestCase {
         XCTAssertEqual(application.activationPolicies, [.regular, .accessory])
     }
 
+    func testSharedActivationCoordinatorKeepsRegularPolicyUntilBothSettingsAndOnboardingClose() throws {
+        let application = TestSettingsApplication()
+        let coordinator = WindowActivationCoordinator(application: application)
+        let settingsPresenter = TestSettingsWindowPresenter()
+        let activator = SettingsWindowActivator(activationCoordinator: coordinator) {
+            settingsPresenter
+        }
+
+        activator.open()
+        coordinator.windowWillOpen(.onboarding)
+        XCTAssertEqual(application.activationPolicies, [.regular, .regular])
+
+        // Closing settings while onboarding is still open must NOT demote to .accessory.
+        try XCTUnwrap(settingsPresenter.onClose)()
+        XCTAssertEqual(application.activationPolicies, [.regular, .regular])
+        XCTAssertTrue(coordinator.hasOpenWindows)
+        XCTAssertTrue(coordinator.isOpen(.onboarding))
+        XCTAssertFalse(coordinator.isOpen(.settings))
+
+        // Closing the final open window restores .accessory exactly once.
+        coordinator.windowDidClose(.onboarding)
+        XCTAssertEqual(application.activationPolicies, [.regular, .regular, .accessory])
+        XCTAssertFalse(coordinator.hasOpenWindows)
+
+        // Duplicate close notifications remain a safe no-op.
+        coordinator.windowDidClose(.onboarding)
+        XCTAssertEqual(application.activationPolicies, [.regular, .regular, .accessory])
+    }
+
+    func testClosingOnboardingWhileSettingsRemainsOpenKeepsRegularPolicy() throws {
+        let application = TestSettingsApplication()
+        let coordinator = WindowActivationCoordinator(application: application)
+        let settingsPresenter = TestSettingsWindowPresenter()
+        let activator = SettingsWindowActivator(activationCoordinator: coordinator) {
+            settingsPresenter
+        }
+
+        coordinator.windowWillOpen(.onboarding)
+        activator.open()
+        coordinator.windowDidClose(.onboarding)
+
+        XCTAssertEqual(application.activationPolicies, [.regular, .regular])
+        XCTAssertTrue(coordinator.isOpen(.settings))
+
+        try XCTUnwrap(settingsPresenter.onClose)()
+        XCTAssertEqual(application.activationPolicies, [.regular, .regular, .accessory])
+    }
+
     func testSettingsWindowMatchesAlcovePreferenceWindowStructure() {
         let controller = makeWindowController()
         let window = controller.window

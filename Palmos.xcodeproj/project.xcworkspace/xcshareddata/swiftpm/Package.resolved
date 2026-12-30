@@ -1,5 +1,5 @@
 {
-  "originHash" : "0087f4b21a5f1fbd0fdc3582c68772c9661811e54d4bdabb1d6d67b215d14973",
+  "originHash" : "37c2746ba6f967c21d124407407a3fcc02a04e253d96723dfb07b4e1bb21dc3a",
   "pins" : [
     {
       "identity" : "menubarextraaccess",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "33bb0e4b1e407feac791e047dcaaf9c69b25fd26",
         "version" : "1.3.0"
+      }
+    },
+    {
+      "identity" : "onboardkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/slippinstudio/OnboardKit.git",
+      "state" : {
+        "revision" : "9d3be714ac06a462407cf38b4639e234dc5aba32",
+        "version" : "1.0.3"
       }
     },
     {

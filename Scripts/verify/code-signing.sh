@@ -18,6 +18,8 @@ readonly PALMOS_LICENSE_PATH="$APP_PATH/Contents/Resources/LICENSE"
 readonly PALMOS_LICENSE_SHA256="3ab664a716dd2a5d7d49faa8043cc7df1b22d99305aa1b5c79d20d46fa537ec6"
 readonly MENUBAREXTRAACCESS_LICENSE_PATH="$APP_PATH/Contents/Resources/MenuBarExtraAccess-LICENSE.txt"
 readonly MENUBAREXTRAACCESS_LICENSE_SHA256="c5359afef4354cebfefe6632278be29f6607fb6f4bd35c07028c9a7a639eebf3"
+readonly ONBOARDKIT_LICENSE_PATH="$APP_PATH/Contents/Resources/OnboardKit-LICENSE.txt"
+readonly ONBOARDKIT_LICENSE_SHA256="3ab664a716dd2a5d7d49faa8043cc7df1b22d99305aa1b5c79d20d46fa537ec6"
 readonly SMARTMONTOOLS_LICENSE_PATH="$APP_PATH/Contents/Resources/smartmontools-COPYING.txt"
 readonly SMARTMONTOOLS_LICENSE_SHA256="8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
 readonly SMARTMONTOOLS_SOURCE_ARCHIVE_PATH="$APP_PATH/Contents/Resources/ThirdPartySources/smartmontools-7.5.tar.gz"
@@ -151,6 +153,8 @@ extract_helper_info_plist() {
   || fail "bundled Palmos license not found at $PALMOS_LICENSE_PATH"
 [[ -f "$MENUBAREXTRAACCESS_LICENSE_PATH" && ! -L "$MENUBAREXTRAACCESS_LICENSE_PATH" ]] \
   || fail "bundled MenuBarExtraAccess license not found at $MENUBAREXTRAACCESS_LICENSE_PATH"
+[[ -f "$ONBOARDKIT_LICENSE_PATH" && ! -L "$ONBOARDKIT_LICENSE_PATH" ]] \
+  || fail "bundled OnboardKit license not found at $ONBOARDKIT_LICENSE_PATH"
 [[ -f "$SMARTMONTOOLS_LICENSE_PATH" && ! -L "$SMARTMONTOOLS_LICENSE_PATH" ]] \
   || fail "bundled smartmontools license not found at $SMARTMONTOOLS_LICENSE_PATH"
 [[ -f "$SMARTMONTOOLS_SOURCE_ARCHIVE_PATH" && ! -L "$SMARTMONTOOLS_SOURCE_ARCHIVE_PATH" ]] \
@@ -237,6 +241,9 @@ palmos_license_sha256="$(sha256 "$PALMOS_LICENSE_PATH")"
 menubarextraaccess_license_sha256="$(sha256 "$MENUBAREXTRAACCESS_LICENSE_PATH")"
 [[ "$menubarextraaccess_license_sha256" == "$MENUBAREXTRAACCESS_LICENSE_SHA256" ]] \
   || fail "bundled MenuBarExtraAccess license SHA-256 is '$menubarextraaccess_license_sha256', expected '$MENUBAREXTRAACCESS_LICENSE_SHA256'"
+onboardkit_license_sha256="$(sha256 "$ONBOARDKIT_LICENSE_PATH")"
+[[ "$onboardkit_license_sha256" == "$ONBOARDKIT_LICENSE_SHA256" ]] \
+  || fail "bundled OnboardKit license SHA-256 is '$onboardkit_license_sha256', expected '$ONBOARDKIT_LICENSE_SHA256'"
 smartmontools_license_sha256="$(sha256 "$SMARTMONTOOLS_LICENSE_PATH")"
 [[ "$smartmontools_license_sha256" == "$SMARTMONTOOLS_LICENSE_SHA256" ]] \
   || fail "bundled smartmontools license SHA-256 is '$smartmontools_license_sha256', expected '$SMARTMONTOOLS_LICENSE_SHA256'"

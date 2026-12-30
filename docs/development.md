@@ -177,6 +177,7 @@ Palmos 源码使用 Apache License 2.0。修改根 `LICENSE` 时同步 README、
 
 - `Shared/Licensing/smartmontools-COPYING.txt` 及 smartmontools GPLv2-or-later 源码分发义务。
 - `Shared/Licensing/MenuBarExtraAccess-LICENSE.txt`。
+- `Shared/Licensing/OnboardKit-LICENSE.txt`。
 - Sparkle 的实际嵌入、签名和许可要求。
 
 ## 开发产物清理

@@ -60,6 +60,8 @@ EOF
   "$APP_PATH/Contents/Resources/smartmontools-COPYING.txt"
 /bin/cp "$REPOSITORY_ROOT/Shared/Licensing/MenuBarExtraAccess-LICENSE.txt" \
   "$APP_PATH/Contents/Resources/MenuBarExtraAccess-LICENSE.txt"
+/bin/cp "$REPOSITORY_ROOT/Shared/Licensing/OnboardKit-LICENSE.txt" \
+  "$APP_PATH/Contents/Resources/OnboardKit-LICENSE.txt"
 /bin/cp "$REPOSITORY_ROOT/LICENSE" \
   "$APP_PATH/Contents/Resources/LICENSE"
 /usr/bin/printf 'mock smartmontools 7.5 source archive\n' > "$SOURCE_ARCHIVE_PATH"

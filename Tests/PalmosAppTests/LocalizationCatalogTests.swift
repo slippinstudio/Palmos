@@ -18,7 +18,22 @@ final class LocalizationCatalogTests: XCTestCase {
         "Palmos Settings", "Permissions", "Updates", "Check for Updates",
         "Choose how often Palmos checks for updates automatically",
         "At startup", "Once per day", "Once per week", "Once per month", "Never",
-        "Automatically install updates", "Install downloaded updates automatically in the background"
+        "Automatically install updates", "Install downloaded updates automatically in the background",
+        "Welcome to Palmos",
+        "Monitor external drives, throughput, capacity, and SMART health from your menu bar.",
+        "Install the optional privileged helper to read SMART health and temperature data and scan busy processes during safe eject.",
+        "Preferences",
+        "Choose how Palmos displays temperatures, launches, and checks for updates.",
+        "Takes effect after restarting Palmos.",
+        "You're All Set",
+        "Palmos lives in your menu bar. Click the drive icon anytime to inspect external drives or eject safely.",
+        "Welcome Guide",
+        "Review the SMART Helper and initial preferences.",
+        "Reopen Onboarding",
+        "SMART Helper",
+        "Installed",
+        "Installing",
+        "Try Again"
     ]
 
     func testRequiredPresentationKeysHaveAllTranslatedLocales() throws {

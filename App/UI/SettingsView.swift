@@ -51,6 +51,7 @@ struct SettingsView: View {
     let onRequestRelaunch: () -> Void
     @ObservedObject var updateController: ApplicationUpdateController
     let onCheckForUpdates: () -> Void
+    var onReopenOnboarding: () -> Void = {}
     var onPreferredHeightChange: ((CGFloat) -> Void)?
 
     var body: some View {
@@ -65,7 +66,8 @@ struct SettingsView: View {
                             settings: settings,
                             launchAtLoginController: launchAtLoginController,
                             updateController: updateController,
-                            onRequestRelaunch: onRequestRelaunch
+                            onRequestRelaunch: onRequestRelaunch,
+                            onReopenOnboarding: onReopenOnboarding
                         )
                     }
                 case .display:
@@ -114,6 +116,7 @@ private struct GeneralSettingsPane: View {
     @ObservedObject var launchAtLoginController: LaunchAtLoginController
     @ObservedObject var updateController: ApplicationUpdateController
     let onRequestRelaunch: () -> Void
+    let onReopenOnboarding: () -> Void
     @State private var showsLanguageRestartPrompt = false
 
     var body: some View {
@@ -228,6 +231,18 @@ private struct GeneralSettingsPane: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .disabled(updateController.updateCheckSchedule == .never)
+                }
+            }
+
+            SettingsGroupTitle("Welcome Guide")
+
+            SettingsCard {
+                SettingsControlRow(
+                    title: "Welcome Guide",
+                    subtitle: "Review the SMART Helper and initial preferences.",
+                    systemImage: "hand.wave"
+                ) {
+                    SettingsGlassButton("Reopen Onboarding", action: onReopenOnboarding)
                 }
             }
         }
