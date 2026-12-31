@@ -66,6 +66,7 @@ struct OnboardingHelperRowModel: Equatable, Sendable {
 
 struct OnboardingRenderSnapshot: Equatable, Sendable {
     let helperStatus: SMARTHelperStatus
+    let isHelperInstallInProgress: Bool
     let helperRow: OnboardingHelperRowModel
     let temperatureUnit: TemperatureUnit
     let launchAtLoginEnabled: Bool
@@ -75,6 +76,36 @@ struct OnboardingRenderSnapshot: Equatable, Sendable {
     let initialLanguage: ApplicationLanguage
     let updateSchedule: UpdateCheckSchedule
     let automaticallyInstallsUpdates: Bool
+
+    init(
+        helperStatus: SMARTHelperStatus,
+        isHelperInstallInProgress: Bool? = nil,
+        helperRow: OnboardingHelperRowModel,
+        temperatureUnit: TemperatureUnit,
+        launchAtLoginEnabled: Bool,
+        launchAtLoginNeedsApproval: Bool,
+        launchAtLoginError: String?,
+        applicationLanguage: ApplicationLanguage,
+        initialLanguage: ApplicationLanguage,
+        updateSchedule: UpdateCheckSchedule,
+        automaticallyInstallsUpdates: Bool
+    ) {
+        self.helperStatus = helperStatus
+        self.isHelperInstallInProgress = isHelperInstallInProgress ?? (helperStatus == .installing)
+        self.helperRow = helperRow
+        self.temperatureUnit = temperatureUnit
+        self.launchAtLoginEnabled = launchAtLoginEnabled
+        self.launchAtLoginNeedsApproval = launchAtLoginNeedsApproval
+        self.launchAtLoginError = launchAtLoginError
+        self.applicationLanguage = applicationLanguage
+        self.initialLanguage = initialLanguage
+        self.updateSchedule = updateSchedule
+        self.automaticallyInstallsUpdates = automaticallyInstallsUpdates
+    }
+
+    var isBusy: Bool {
+        helperStatus == .installing || isHelperInstallInProgress
+    }
 
     var preferenceItemIDs: [String] {
         var ids = [
@@ -150,6 +181,13 @@ final class OnboardingWindowController {
     }
 
     func present() {
+        if isPresenting && makeSnapshot().isBusy {
+            controller.isMenuBarPanelPresented = false
+            activationCoordinator.windowWillOpen(.onboarding)
+            surface?.bringToFront()
+            return
+        }
+
         controller.isMenuBarPanelPresented = false
         shouldBringToFrontAfterInstall = false
         isPresenting = true
@@ -340,6 +378,7 @@ final class OnboardingWindowController {
     }
 
     private func refreshHelperStatusIfAppropriate() {
+        guard controller.smartHelperManager.isInstallInProgress == false else { return }
         switch controller.smartHelperManager.status {
         case .installing, .installationFailed:
             return
@@ -351,6 +390,7 @@ final class OnboardingWindowController {
 
     private func syncPresentation(
         helperStatus: SMARTHelperStatus? = nil,
+        isHelperInstallInProgress: Bool? = nil,
         temperatureUnit: TemperatureUnit? = nil,
         launchAtLoginEnabled: Bool? = nil,
         launchAtLoginNeedsApproval: Bool? = nil,
@@ -361,6 +401,7 @@ final class OnboardingWindowController {
     ) {
         let snapshot = makeSnapshot(
             helperStatus: helperStatus,
+            isHelperInstallInProgress: isHelperInstallInProgress,
             temperatureUnit: temperatureUnit,
             launchAtLoginEnabled: launchAtLoginEnabled,
             launchAtLoginNeedsApproval: launchAtLoginNeedsApproval,
@@ -374,6 +415,7 @@ final class OnboardingWindowController {
 
     private func makeSnapshot(
         helperStatus: SMARTHelperStatus? = nil,
+        isHelperInstallInProgress: Bool? = nil,
         temperatureUnit: TemperatureUnit? = nil,
         launchAtLoginEnabled: Bool? = nil,
         launchAtLoginNeedsApproval: Bool? = nil,
@@ -383,8 +425,11 @@ final class OnboardingWindowController {
         automaticallyInstallsUpdates: Bool? = nil
     ) -> OnboardingRenderSnapshot {
         let resolvedHelperStatus = helperStatus ?? controller.smartHelperManager.status
+        let resolvedHelperInstallInProgress = isHelperInstallInProgress
+            ?? controller.smartHelperManager.isInstallInProgress
         return OnboardingRenderSnapshot(
             helperStatus: resolvedHelperStatus,
+            isHelperInstallInProgress: resolvedHelperInstallInProgress,
             helperRow: OnboardingHelperRowModel(status: resolvedHelperStatus),
             temperatureUnit: temperatureUnit ?? controller.settings.temperatureUnit,
             launchAtLoginEnabled: launchAtLoginEnabled ?? controller.launchAtLoginController.isEnabled,
@@ -399,23 +444,38 @@ final class OnboardingWindowController {
 }
 
 @MainActor
-private final class LiveOnboardSurface: OnboardingSurfacePresenting {
+final class LiveOnboardSurface: OnboardingSurfacePresenting {
+    static let smartHelperStepID = "smartHelper"
+
     private let callbacks: OnboardingSurfaceCallbacks
-    private let windowController: OnboardWindowController
+    let windowController: OnboardWindowController
 
     init(snapshot: OnboardingRenderSnapshot, callbacks: OnboardingSurfaceCallbacks) {
         self.callbacks = callbacks
+        let initialSteps = Self.makeSteps(from: snapshot, callbacks: callbacks)
         self.windowController = OnboardWindowController(
-            steps: Self.makeSteps(from: snapshot, callbacks: callbacks),
-            configuration: Self.makeConfiguration(for: snapshot.helperStatus),
+            steps: initialSteps,
+            configuration: Self.makeConfiguration(),
             windowTitle: "Palmos",
+            onStepChanged: { _, step in
+                if step.id == Self.smartHelperStepID {
+                    callbacks.onRefreshHelperStatus()
+                }
+            },
             onCompleted: callbacks.onCompleted,
             onDismissed: callbacks.onDismissed
         )
+        if snapshot.isBusy {
+            windowController.update(steps: initialSteps, isBusy: true)
+        }
     }
 
     var window: NSWindow? {
         windowController.window
+    }
+
+    var isBusy: Bool {
+        windowController.isBusy
     }
 
     func present(snapshot: OnboardingRenderSnapshot) {
@@ -426,7 +486,7 @@ private final class LiveOnboardSurface: OnboardingSurfacePresenting {
     func update(snapshot: OnboardingRenderSnapshot) {
         windowController.update(
             steps: Self.makeSteps(from: snapshot, callbacks: callbacks),
-            configuration: Self.makeConfiguration(for: snapshot.helperStatus)
+            isBusy: snapshot.isBusy
         )
     }
 
@@ -438,13 +498,11 @@ private final class LiveOnboardSurface: OnboardingSurfacePresenting {
         windowController.closeWindow()
     }
 
-    private static func makeConfiguration(for helperStatus: SMARTHelperStatus) -> OnboardConfiguration {
+    static func makeConfiguration() -> OnboardConfiguration {
         let locale = Bundle.main.preferredLocalizations.first.flatMap(OnboardLocale.init(rawValue:)) ?? .en
         var copy = OnboardChromeCopy.resolved(for: locale)
-        copy.granted = String(localized: "Installed")
-        if helperStatus == .installing {
-            copy.checking = String(localized: "Installing")
-        }
+        copy.taskRunning = String(localized: "Installing")
+        copy.taskCompleted = String(localized: "Installed")
         #if DEBUG
         let showsRestartButton = true
         #else
@@ -457,7 +515,7 @@ private final class LiveOnboardSurface: OnboardingSurfacePresenting {
         )
     }
 
-    private static func makeSteps(
+    static func makeSteps(
         from snapshot: OnboardingRenderSnapshot,
         callbacks: OnboardingSurfaceCallbacks
     ) -> [OnboardStep] {
@@ -466,7 +524,10 @@ private final class LiveOnboardSurface: OnboardingSurfacePresenting {
                 title: String(localized: "Welcome to Palmos"),
                 subtitle: String(localized: "Monitor external drives, throughput, capacity, and SMART health from your menu bar.")
             )),
-            .permissions(makePermissionsContent(from: snapshot, callbacks: callbacks)),
+            .tasks(
+                id: smartHelperStepID,
+                makeTasksContent(from: snapshot, callbacks: callbacks)
+            ),
             .preferences(
                 id: "preferences",
                 .init(
@@ -482,46 +543,53 @@ private final class LiveOnboardSurface: OnboardingSurfacePresenting {
         ]
     }
 
-    private static func makePermissionsContent(
+    static func makeTasksContent(
         from snapshot: OnboardingRenderSnapshot,
         callbacks: OnboardingSurfaceCallbacks
-    ) -> OnboardPermissionsContent {
+    ) -> OnboardTasksContent {
         let row = snapshot.helperRow
-        let permissionStatus: OnboardPermissionStatus
-        let actionTitle: String?
+        let taskStatus: OnboardTaskStatus
+        let detail: String
+        let primaryAction: OnboardTaskAction?
 
         switch row.state {
-        case .checking, .installing:
-            permissionStatus = .checking
-            actionTitle = nil
+        case .checking:
+            taskStatus = .checking
+            detail = row.description
+            primaryAction = nil
+        case .installing:
+            taskStatus = .running(progress: nil)
+            detail = row.description
+            primaryAction = nil
         case .installed:
-            permissionStatus = .granted
-            actionTitle = nil
+            taskStatus = .completed
+            detail = row.description
+            primaryAction = nil
         case .actionRequired(let title):
-            permissionStatus = .notGranted
-            actionTitle = title
+            taskStatus = .pending
+            detail = row.description
+            primaryAction = OnboardTaskAction(title, perform: callbacks.onInstallHelper)
         case .failed(let title, let reason):
-            permissionStatus = .denied(reason)
-            actionTitle = title
+            taskStatus = .failed
+            let trimmedReason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            detail = trimmedReason.isEmpty ? row.description : "\(row.description)\n\(trimmedReason)"
+            primaryAction = OnboardTaskAction(title, perform: callbacks.onInstallHelper)
         }
 
-        return OnboardPermissionsContent(
+        return OnboardTasksContent(
             title: String(localized: "SMART Helper"),
             subtitle: String(localized: "Install the optional privileged helper to read SMART health and temperature data and scan busy processes during safe eject."),
             items: [
-                OnboardPermissionItem(
+                OnboardTaskItem(
                     id: "smartHelper",
-                    systemImage: row.systemImage,
+                    icon: .system(row.systemImage),
                     title: row.title,
-                    description: row.description,
+                    detail: detail,
+                    status: taskStatus,
                     isRequired: row.isRequired,
-                    status: permissionStatus,
-                    actionTitle: actionTitle,
-                    onRequest: callbacks.onInstallHelper
+                    primaryAction: primaryAction
                 )
-            ],
-            allowsContinueWithoutRequired: true,
-            onRefresh: callbacks.onRefreshHelperStatus
+            ]
         )
     }
 

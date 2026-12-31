@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import PalmosApp
 import PalmosCore
@@ -1024,6 +1025,44 @@ final class SMARTHelperManagerTests: XCTestCase {
         let installed = await installation.value
         XCTAssertTrue(installed)
         XCTAssertEqual(manager.status, .companionUnavailable)
+        XCTAssertFalse(manager.isInstallInProgress)
+    }
+
+    func testRefreshStatusDuringPostInstallCheckingDoesNotCancelPendingVerification() async {
+        let inspector = ControlledSMARTHelperInspector()
+        let manager = SMARTHelperManager(
+            inspector: inspector,
+            installer: StubHelperInstaller()
+        )
+        var observed: [(SMARTHelperStatus, Bool)] = []
+        let cancellable = manager.$status
+            .dropFirst()
+            .sink { newStatus in
+                observed.append((newStatus, manager.isInstallInProgress))
+            }
+        defer { cancellable.cancel() }
+
+        let installation = Task { await manager.installOrUpdate() }
+        await inspector.waitUntilInspectionStarts()
+
+        XCTAssertEqual(manager.status, .checking)
+        XCTAssertTrue(manager.isInstallInProgress)
+
+        // Calling refreshStatus() while post-install verification is running must be ignored.
+        manager.refreshStatus()
+        let inspectionCount = await inspector.inspectionCount
+        XCTAssertEqual(inspectionCount, 1)
+        XCTAssertEqual(manager.status, .checking)
+        XCTAssertTrue(manager.isInstallInProgress)
+
+        await inspector.finish(with: .installed)
+        let installed = await installation.value
+
+        XCTAssertTrue(installed)
+        XCTAssertEqual(manager.status, .installed)
+        XCTAssertFalse(manager.isInstallInProgress)
+        XCTAssertEqual(observed.map(\.0), [.installing, .checking, .installed])
+        XCTAssertEqual(observed.map(\.1), [true, true, false])
     }
 
     func testRefreshPublishesMonitoringSpecificUpdateStatus() async {
@@ -2040,16 +2079,18 @@ private actor StubSMARTHelperInspector: SMARTHelperInspecting {
 private actor ControlledSMARTHelperInspector: SMARTHelperInspecting {
     private var continuation: CheckedContinuation<SMARTHelperInspection, Never>?
     private var didStart = false
+    private(set) var inspectionCount = 0
 
     func inspectSMARTHelper() async -> SMARTHelperInspection {
         didStart = true
+        inspectionCount += 1
         return await withCheckedContinuation { continuation in
             self.continuation = continuation
         }
     }
 
     func waitUntilInspectionStarts() async {
-        while didStart == false {
+        while didStart == false || continuation == nil {
             await Task.yield()
         }
     }

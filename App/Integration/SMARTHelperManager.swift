@@ -34,6 +34,7 @@ enum SMARTHelperEvidenceAuthority: Equatable {
 @MainActor
 final class SMARTHelperManager: ObservableObject {
     @Published private(set) var status: SMARTHelperStatus
+    private(set) var isInstallInProgress = false
 
     private let inspector: any SMARTHelperInspecting
     private let installer: any HelperInstalling
@@ -55,7 +56,7 @@ final class SMARTHelperManager: ObservableObject {
     }
 
     func refreshStatus() {
-        guard status != .installing else { return }
+        guard status != .installing, !isInstallInProgress else { return }
         inspectionTask?.cancel()
         inspectionTask = nil
         inspectionGeneration += 1
@@ -83,6 +84,7 @@ final class SMARTHelperManager: ObservableObject {
         inspectionTask?.cancel()
         inspectionTask = nil
         inspectionGeneration += 1
+        isInstallInProgress = false
 
         if authority == .authoritative {
             status = Self.status(for: inspection)
@@ -114,16 +116,20 @@ final class SMARTHelperManager: ObservableObject {
     }
 
     func installOrUpdate() async -> Bool {
-        guard status != .checking, status != .installing else { return false }
+        guard status != .checking, status != .installing, !isInstallInProgress else { return false }
         inspectionTask?.cancel()
         inspectionTask = nil
         inspectionGeneration += 1
         let generation = inspectionGeneration
+        isInstallInProgress = true
         status = .installing
 
         do {
             try await installer.install()
         } catch {
+            if generation == inspectionGeneration {
+                isInstallInProgress = false
+            }
             status = .installationFailed(error.localizedDescription)
             return false
         }
@@ -139,8 +145,15 @@ final class SMARTHelperManager: ObservableObject {
             task.cancel()
         }
         guard Task.isCancelled == false,
-              generation == inspectionGeneration else { return true }
+              generation == inspectionGeneration else {
+            if generation == inspectionGeneration {
+                inspectionTask = nil
+                isInstallInProgress = false
+            }
+            return true
+        }
         inspectionTask = nil
+        isInstallInProgress = false
         status = Self.status(for: inspection)
         return true
     }
