@@ -2,6 +2,17 @@
 
 All notable changes to Palmos releases are recorded here.
 
+## [0.6.1] - 2026-12-31
+
+### Changed
+
+- Upgraded `OnboardKit` from `1.0.3` to `1.0.5` (pinned to exact version `1.0.5`) and migrated the optional SMART Helper onboarding step to native `.tasks` with `isBusy` locking through post-install verification.
+
+### Fixed
+
+- Preserved active subscriptions and post-install focus restoration when reopening onboarding during SMART Helper installation, and brought the existing window forward instead of no-oping.
+- Guarded against status refreshes cancelling an in-flight post-install helper verification while keeping routine checks navigable.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added
